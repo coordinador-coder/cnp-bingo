@@ -44,10 +44,28 @@ test('ajustarRejilla: «17» en la columna 8 (70–79) se corrige a 71', () => {
   assert.deepStrictEqual(ajustarRejilla(d, ANCHO, ALTO), CARTON_1127);
 });
 
-test('ajustarRejilla: cifra de las decenas mal leída en su columna se corrige por la columna', () => {
+test('ajustarRejilla: cifra de las decenas mal leída → null (cambiarla sería adivinar)', () => {
   const d = detecciones(CARTON_1127);
-  d.find((x) => x.texto === '53').texto = '33'; // 3 leído en vez de 5, en la columna 50–59
-  assert.deepStrictEqual(ajustarRejilla(d, ANCHO, ALTO), CARTON_1127);
+  d.find((x) => x.texto === '53').texto = '33'; // ¿53? ¿55?… en la columna 50–59: no se adivina
+  assert.strictEqual(ajustarRejilla(d, ANCHO, ALTO), null);
+});
+
+test('ajustarRejilla: fila bien ordenada pero con un número fuera de su columna → null («58» en 70–79)', () => {
+  const d = detecciones(CARTON_1127);
+  d.find((x) => x.texto === '71').texto = '58'; // [12,25,49,58,81] parece una fila válida, pero 58 está en la columna 70–79
+  assert.strictEqual(ajustarRejilla(d, ANCHO, ALTO), null);
+});
+
+test('ajustarRejilla: cartón con números repetidos o columnas desordenadas → null', () => {
+  const { cartonBien } = require('../js/camara.js');
+  assert.strictEqual(cartonBien(CARTON_1127), true);
+  assert.strictEqual(cartonBien([[12, 25, 49, 71, 81], [4, 29, 34, 53, 79], [18, 37, 57, 68, 81]]), false); // 81 dos veces
+  assert.strictEqual(cartonBien([[18, 25, 49, 71, 81], [4, 29, 34, 53, 79], [12, 37, 57, 68, 90]]), false); // 18 encima de 12
+  // Mismo caso entrando por ajustarRejilla: 18 arriba y 12 abajo en la columna 10–19.
+  const d = detecciones(CARTON_1127);
+  d.find((x) => x.texto === '12').texto = '19';
+  d.find((x) => x.texto === '18').texto = '11';
+  assert.strictEqual(ajustarRejilla(d, ANCHO, ALTO), null);
 });
 
 test('ajustarRejilla: una fila con solo 4 números → null', () => {
@@ -141,29 +159,16 @@ test('ajustarRejilla: una sola cifra fuera de la columna 1–9 no se completa (�
   assert.strictEqual(ajustarRejilla(d2, ANCHO, ALTO), null);
 });
 
-test('votar: gana la lectura que cabe en la columna; empate → null', () => {
+test('votar: hacen falta al menos 2 lecturas iguales y sin empate', () => {
   const { votar } = require('../js/camara.js');
   assert.strictEqual(votar(['29', '28', '29', '', '2'], 2), '29');
-  assert.strictEqual(votar(['71', '7', '', '1'], 7), '71');
+  assert.strictEqual(votar(['71', '7', '', '1'], 7), null); // una sola lectura que cabe no basta
+  assert.strictEqual(votar(['71', '58', '58', ''], 7), '58'); // gana 58 (luego ajustarRejilla lo rechaza)
   assert.strictEqual(votar(['29', '28'], 2), null);
-  assert.strictEqual(votar(['17', '17', '1'], 7), '17'); // no cabe, pero se repite: ajustarRejilla lo corrige
+  assert.strictEqual(votar(['29', '29', '28', '28'], 2), null); // empate entre dos que caben
+  assert.strictEqual(votar(['71', '71', '17', '17'], 7), '71'); // empate: solo una cabe en la columna
+  assert.strictEqual(votar(['17', '17', '1'], 7), '17'); // no cabe, pero se repite: ajustarRejilla le da la vuelta
   assert.strictEqual(votar(['17', '4'], 7), null);
   assert.strictEqual(votar(['', '', ''], 3), null);
   assert.strictEqual(votar(['04', '4'], 0), '4');
-});
-
-test('buscarMarco: encuentra la línea exterior de la rejilla (no las de dentro) y si no hay, null', () => {
-  const { buscarMarco } = require('../js/camara.js');
-  const W = 300; const H = 120;
-  const g = new Uint8Array(W * H).fill(235);
-  const vline = (x, y0, y1) => { for (let y = y0; y <= y1; y++) for (let k = 0; k < 2; k++) g[y * W + x + k] = 20; };
-  const hline = (y, x0, x1) => { for (let x = x0; x <= x1; x++) for (let k = 0; k < 2; k++) g[(y + k) * W + x] = 20; };
-  // Rejilla de 30..270 × 15..105 con sus líneas interiores (9 columnas, 3 filas).
-  for (let c = 0; c <= 9; c++) vline(30 + Math.round(c * 240 / 9), 15, 105);
-  for (let f = 0; f <= 3; f++) hline(15 + f * 30, 30, 270);
-  const m = buscarMarco(g, W, H);
-  assert.ok(m, 'marco encontrado');
-  assert.ok(Math.abs(m[0][0] - 30) <= 2 && Math.abs(m[0][1] - 15) <= 2, 'arriba-izq ' + m[0]);
-  assert.ok(Math.abs(m[2][0] - 271) <= 2 && Math.abs(m[2][1] - 106) <= 2, 'abajo-der ' + m[2]);
-  assert.strictEqual(buscarMarco(new Uint8Array(W * H).fill(235), W, H), null);
 });

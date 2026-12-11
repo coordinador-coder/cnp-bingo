@@ -26,20 +26,14 @@
     return true;
   }
 
-  // Corrección de una lectura de 2 cifras que no cuadra con su columna: primero dar la vuelta a las cifras
-  // («17» en la columna 70–79 → 71); si no, cambiar la cifra de las decenas por la de la columna («33» en
-  // 50–59 → 53). Una lectura de 1 cifra fuera de la columna 1–9 NO se completa (le falta una cifra: null).
+  // Corrección de una lectura de 2 cifras que no cuadra con su columna: solo dar la vuelta a las cifras
+  // («17» en la columna 70–79 → 71). Cambiar una cifra por la de la columna sería adivinar («58» en 70–79
+  // ¿78? ¿71?): null. Una lectura de 1 cifra fuera de la columna 1–9 tampoco se completa.
   function corregir(texto, c) {
     const t = texto.replace(/^0+(?=\d)/, '');
     if (t.length !== 2) return null;
     const vuelta = parseInt(t[1] + t[0], 10);
-    if (enColumna(vuelta, c)) return vuelta;
-    const u = parseInt(t[1], 10);
-    if (c === 0) return null;
-    // Columna 80–90: «x0» puede ser 80 o 90 → ambiguo.
-    if (c === 8 && u === 0) return null;
-    const cand = c * 10 + u;
-    return enColumna(cand, c) ? cand : null;
+    return enColumna(vuelta, c) ? vuelta : null;
   }
 
   // detecciones: [{texto, x, y, w?, h?}] (x, y = centro de la palabra en una imagen de ancho × alto que
@@ -96,8 +90,8 @@
       if (fila.length !== 5) return null;
       fila.sort((a, b) => a.x - b.x);
       const nums = fila.map((d) => parseInt(d.texto, 10));
-      if (filaBien(nums)) { out.push(nums); continue; }
-      // No cuadra: se corrigen (como mucho 2) las lecturas que no casan con la columna en que están.
+      // Cada número tiene que ser de la columna en que se ha visto (aunque la fila parezca bien formada:
+      // «58» leído en la columna 70–79 no vale). Si no, se intenta corregir (como mucho 2 por fila).
       let cambios = 0;
       const corr = fila.map((d, i) => {
         const c = Math.min(COLUMNAS - 1, Math.max(0, Math.floor(d.x / anchoCol)));
@@ -108,7 +102,20 @@
       if (cambios > 2 || corr.some((n) => n == null) || !filaBien(corr)) return null;
       out.push(corr);
     }
-    return out;
+    return cartonBien(out) ? out : null;
+  }
+
+  // Comprobaciones del cartón entero: 15 números distintos, como mucho 3 por columna y, en cada columna,
+  // de menor a mayor de arriba abajo (así se imprimen los cartones).
+  function cartonBien(filas) {
+    const todos = filas.flat();
+    if (todos.length !== 15 || new Set(todos).size !== 15) return false;
+    for (let c = 0; c < COLUMNAS; c++) {
+      const col = filas.map((f) => f.find((n) => decenaDe(n) === c)).filter((n) => n != null);
+      if (col.length > 3) return false;
+      for (let i = 1; i < col.length; i++) if (col[i] <= col[i - 1]) return false;
+    }
+    return true;
   }
 
   // ---------- Imagen: rectificar la rejilla, limpiar casillas negras y bordes ----------
@@ -358,21 +365,24 @@
   ];
 
 
-  // Votación de las lecturas de una casilla de la columna col (0–8). Gana la lectura que cabe en la columna y
-  // más se repite; empate entre dos que caben → null (no se adivina). Si ninguna cabe, la más repetida (al
-  // menos 2 veces) para que ajustarRejilla intente corregirla («17» en la columna 70–79). Si no, null.
+  // Votación de las lecturas de una casilla de la columna col (0–8). Gana una lectura solo si la repiten al
+  // menos 2 variantes y ninguna otra lectura tiene tantos votos (empate → null: no se adivina). Si la ganadora
+  // no cabe en la columna se devuelve igual, para que ajustarRejilla intente darle la vuelta («17» → 71).
   function votar(lecturas, col) {
     const cuenta = new Map();
     lecturas.forEach((t) => {
       const s = String(t == null ? '' : t).trim().replace(/^0+(?=\d)/, '');
       if (/^\d{1,2}$/.test(s)) cuenta.set(s, (cuenta.get(s) || 0) + 1);
     });
-    const orden = (xs) => xs.sort((a, b) => b[1] - a[1]);
-    const caben = orden([...cuenta].filter(([s]) => enColumna(parseInt(s, 10), col)));
-    if (caben.length) return caben.length > 1 && caben[1][1] === caben[0][1] ? null : caben[0][0];
-    const todas = orden([...cuenta]);
-    if (!todas.length || todas[0][1] < 2 || (todas.length > 1 && todas[1][1] === todas[0][1])) return null;
-    return todas[0][0];
+    const orden = [...cuenta].sort((a, b) => b[1] - a[1]);
+    if (!orden.length || orden[0][1] < 2) return null;
+    if (orden.length > 1 && orden[1][1] === orden[0][1]) {
+      // Empate: solo se desempata si exactamente una de las empatadas cabe en la columna.
+      const empatadas = orden.filter(([, n]) => n === orden[0][1]);
+      const caben = empatadas.filter(([t]) => enColumna(parseInt(t, 10), col));
+      return caben.length === 1 ? caben[0][0] : null;
+    }
+    return orden[0][0];
   }
 
   // Lee el cartón: foto en gris (w×h) y esquinas de la rejilla. motor.psm(modo) cambia el modo de página de
@@ -403,7 +413,7 @@
   const textoDe = (data) => palabrasADetecciones(data).map((p) => p.texto).join('') || String((data && data.text) || '').replace(/\D/g, '');
 
   const api = { ajustarRejilla, homografia, aplicarHomografia, aGris, umbralOtsu, prepararRejilla, buscarMarco,
-    palabrasADetecciones, votar, leerCarton, VARIANTES, filaBien };
+    palabrasADetecciones, votar, leerCarton, VARIANTES, filaBien, cartonBien };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window === 'undefined') return;
 
@@ -420,6 +430,7 @@
   function alternar() {
     const on = !activa();
     try { localStorage.setItem(CLAVE, on ? '1' : '0'); } catch (e) { return activa(); }
+    if (!on) { cerrarVista(); liberarLector(); }
     return on;
   }
 
@@ -449,10 +460,22 @@
         workerBlobURL: false,
         cacheMethod: 'none',
       });
-      await w.setParameters({ tessedit_char_whitelist: '0123456789' });
+      try {
+        await w.setParameters({ tessedit_char_whitelist: '0123456789' });
+      } catch (e) {
+        try { await w.terminate(); } catch (e2) { /* nada */ }
+        throw e;
+      }
       return w;
     }).catch((e) => { lector = null; throw e; });
     return lector;
+  }
+
+  // Suelta el worker (opción apagada o lectura fallida): la próxima vez se crea de nuevo.
+  function liberarLector() {
+    const l = lector;
+    lector = null;
+    if (l) l.then((w) => w.terminate()).catch(() => { /* nada */ });
   }
 
   // Motor de lectura para leerCarton: cada casilla en un lienzo pequeño (mandar el lienzo entero de la rejilla
@@ -482,6 +505,8 @@
   // ---------- Vista de la cámara ----------
   let dlg = null;
   let flujo = null;
+  let sesionVista = 0;
+  const cerrarVista = () => { if (dlg && dlg.open) dlg.close(); };
   function pararCamara() {
     if (flujo) flujo.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* nada */ } });
     flujo = null;
@@ -514,21 +539,28 @@
     const capturar = dlg.querySelector('.cam-capturar');
     const cancelar = dlg.querySelector('.cam-cancelar');
     let ocupado = false;
+    const sesion = ++sesionVista; // un resultado de una vista ya cerrada no debe tocar la nueva
+    const vigente = () => sesion === sesionVista && dlg.open;
+    pararCamara();
     estado.textContent = 'Encendiendo la cámara…';
     capturar.disabled = true;
     cancelar.onclick = () => dlg.close();
-    dlg.showModal();
+    // «Capturar» solo cuando el vídeo ya tiene imagen (tamaño conocido).
+    video.onloadedmetadata = () => { if (vigente() && flujo && video.videoWidth) capturar.disabled = false; };
+    if (!dlg.open) dlg.showModal();
     dameLector().catch(() => { /* se vuelve a intentar al capturar */ }); // se va cargando mientras se encuadra
 
     navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
       .then((s) => {
-        if (!dlg.open) { s.getTracks().forEach((t) => t.stop()); return; }
+        if (!vigente()) { s.getTracks().forEach((t) => t.stop()); return; }
+        pararCamara();
         flujo = s;
         video.srcObject = s;
         estado.textContent = '';
-        capturar.disabled = false;
+        if (video.videoWidth) capturar.disabled = false;
       })
       .catch(() => {
+        if (!vigente()) return;
         // Permiso denegado, sin webcam u ocupada: aviso claro y el diálogo sigue (Cancelar → teclado).
         const msg = 'No se puede usar la cámara: revisa el permiso o escríbelo';
         estado.textContent = msg;
@@ -546,10 +578,11 @@
         filas = await leerFotograma(video, dlg.querySelector('.cam-guia'));
       } catch (e) {
         console.error(e);
+        liberarLector();
         fallo = 'La lectura con cámara no funciona en este ordenador. Escríbelo';
       }
       ocupado = false;
-      if (!dlg.open) return;
+      if (!vigente()) return;
       if (filas) { dlg.close(); opciones.alLeer(filas); return; }
       capturar.disabled = false;
       estado.textContent = fallo || 'No se ha podido leer. Escríbelo (o prueba otra vez, más de frente y con más luz)';
@@ -601,5 +634,5 @@
     return leerCarton(gris, w, h, esq, await motorNavegador());
   }
 
-  B.camara = { hayApi, activa, alternar, abrir, leerImagen, parar: () => { if (dlg && dlg.open) dlg.close(); pararCamara(); } };
+  B.camara = { hayApi, activa, alternar, abrir, leerImagen, parar: () => { cerrarVista(); pararCamara(); } };
 })();
