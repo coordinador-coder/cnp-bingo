@@ -4,6 +4,11 @@
   const INTERVALO_MIN_BOLA = 1500;
   const TOTAL_BOLAS = 90;
 
+  function premiosIniciales() {
+    const m = typeof module !== 'undefined' ? require('./premios.js') : window.Bingo;
+    return JSON.parse(JSON.stringify(m.PREMIOS_INICIALES));
+  }
+
   function crearSesion({ modo, ahora }) {
     return {
       version: 1,
@@ -11,7 +16,7 @@
       modo,
       creada: ahora,
       partidas: [],
-      premios: [],
+      premios: premiosIniciales(),
       registro: [],
       comprobacion: null,
     };
@@ -84,6 +89,9 @@
       if (!p) return { error: 'No hay partida en curso' };
       if (s.comprobacion) return { error: 'Hay una comprobación abierta' };
       if (a.jugada !== 'linea' && a.jugada !== 'bingo') return { error: 'Jugada no válida' };
+      if (p.fase !== a.jugada) {
+        return { error: 'La partida está en fase de ' + (p.fase === 'linea' ? 'línea' : 'bingo') };
+      }
       s.comprobacion = { jugada: a.jugada, abierta: a.t, intentos: [] };
       return { datos: { jugada: a.jugada, partida: p.numero } };
     },
@@ -93,6 +101,9 @@
       if (!s.comprobacion || !p) return { error: 'No hay comprobación abierta' };
       if (!['linea', 'bingo', 'cerrar'].includes(a.siguiente)) {
         return { error: 'Opción no válida' };
+      }
+      if (a.siguiente === 'linea' && p.fase === 'bingo') {
+        return { error: 'No se puede volver de bingo a línea' };
       }
       p.fase = a.siguiente === 'cerrar' ? 'cerrada' : a.siguiente;
       const jugada = s.comprobacion.jugada;
@@ -123,4 +134,6 @@
   const api = { crearSesion, aplicar, partidaActual, bolasSalidas, INTERVALO_MIN_BOLA, manejadores };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.Bingo = Object.assign(window.Bingo || {}, api);
+  // En Node, cargar premios.js para que registre sus manejadores (ciclo seguro: exports ya está puesto).
+  if (typeof module !== 'undefined') require('./premios.js');
 })();

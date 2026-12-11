@@ -18,7 +18,8 @@ test('crearSesion devuelve la estructura inicial', () => {
   assert.strictEqual(typeof s.id, 'string');
   assert.strictEqual(s.modo, 'ensayo');
   assert.strictEqual(s.creada, 5);
-  assert.deepStrictEqual([s.partidas, s.premios, s.registro, s.comprobacion], [[], [], [], null]);
+  assert.deepStrictEqual([s.partidas, s.registro, s.comprobacion], [[], [], null]);
+  assert.ok(s.premios.length > 0);
   assert.strictEqual(partidaActual(s), null);
   assert.strictEqual(INTERVALO_MIN_BOLA, 1500);
 });
