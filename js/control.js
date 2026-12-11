@@ -939,6 +939,7 @@
     $('m-nueva').disabled = comprobando;
     $('m-deshacer').disabled = comprobando || !vivo || !vivo.bolas.length;
     $('m-sonido').textContent = sonido.activo() ? '🔔 Sonido de bola: activado' : '🔕 Sonido de bola: apagado';
+    $('m-nieve').textContent = textoNieve();
     $('dlg-menu').showModal();
   }
   const delMenu = (fn) => () => { $('dlg-menu').close(); fn(); };
@@ -949,6 +950,15 @@
   $('m-imprimir').addEventListener('click', delMenu(imprimirInforme));
   $('m-borrar').addEventListener('click', delMenu(borrarSesion));
   $('m-cerrar').addEventListener('click', () => $('dlg-menu').close());
+  // Nieve del proyector: se guarda en el navegador y el proyector la lee (evento «storage» y cada estado).
+  const CLAVE_NIEVE = 'cnp-bingo-nieve';
+  const hayNieve = () => { try { return localStorage.getItem(CLAVE_NIEVE) !== '0'; } catch (e) { return true; } };
+  const textoNieve = () => (hayNieve() ? '❄️ Nieve en el proyector: sí' : '❄️ Nieve en el proyector: no');
+  $('m-nieve').addEventListener('click', () => {
+    try { localStorage.setItem(CLAVE_NIEVE, hayNieve() ? '0' : '1'); } catch (e) { avisar('Este navegador no deja guardar la opción', 'error'); }
+    $('m-nieve').textContent = textoNieve();
+    enviar();
+  });
   $('m-sonido').addEventListener('click', () => {
     const on = sonido.alternar();
     $('m-sonido').textContent = on ? '🔔 Sonido de bola: activado' : '🔕 Sonido de bola: apagado';
@@ -993,7 +1003,12 @@
 
   // ---------- Canal con el proyector ----------
   B.alRecibir((m) => {
-    if (m.tipo === 'pedir-estado') { enviar(); pintar(); }
+    if (m.tipo !== 'pedir-estado') return;
+    // El proyector lo pide al abrirse y luego cada pocos segundos (para notar cortes):
+    // se contesta siempre, pero solo se repinta si cambia el aviso de «Proyector conectado».
+    const antes = $('btn-proyector').classList.contains('conectado');
+    enviar();
+    if (antes !== B.hayPublico()) pintar();
   });
 
   // ---------- Arranque ----------

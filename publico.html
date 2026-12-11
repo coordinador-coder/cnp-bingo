@@ -2,25 +2,69 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Bingo CNP — Público</title>
-<style>
-  body { margin: 0; height: 100vh; display: grid; place-items: center; background: #0b3d91; color: #fff;
-         font: bold 4vw system-ui, sans-serif; text-align: center; }
-  small { display: block; font-size: 2vw; font-weight: normal; opacity: .8; margin-top: 1em; }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo de Navidad — Club Natación Pamplona</title>
+<link rel="stylesheet" href="css/comun.css">
+<link rel="stylesheet" href="css/publico.css">
 </head>
 <body>
-  <div>Pantalla de público (pendiente)<small id="ultima">Esperando a la pantalla de control…</small></div>
+  <canvas id="nieve" class="capa-nieve" aria-hidden="true"></canvas>
+
+  <!-- Pantalla de espera: sin control, conectando o antes de la primera partida -->
+  <section id="espera" class="espera">
+    <img class="espera-logo" src="assets/logo.png" alt="Club Natación Pamplona">
+    <h1 class="espera-titulo">Bingo de Navidad</h1>
+    <p class="espera-club">Club Natación Pamplona</p>
+    <p id="espera-sub" class="espera-sub"></p>
+  </section>
+
+  <!-- Partida en juego -->
+  <main id="juego" class="juego" hidden>
+    <header class="cab">
+      <div class="marca">
+        <img class="marca-logo" src="assets/logo.png" alt="">
+        <div class="marca-texto"><b>Bingo de Navidad</b><span>Club Natación Pamplona</span></div>
+      </div>
+      <div id="partida" class="partida"></div>
+    </header>
+
+    <section class="izq" aria-label="Bola actual">
+      <div class="bola-hueco">
+        <div id="bola" class="bola vacia"><span id="bola-num" class="num">–</span></div>
+      </div>
+      <div id="contador" class="contador num"></div>
+      <div id="anteriores-bloque" class="anteriores-bloque">
+        <div class="anteriores-tit">Anteriores</div>
+        <div id="anteriores" class="anteriores num"></div>
+      </div>
+      <!-- Hueco para el QR de la página del móvil (Tarea 8) -->
+      <div id="qr-movil" class="qr-movil" hidden></div>
+    </section>
+
+    <section class="der" aria-label="Tablero">
+      <div id="tablero" class="tablero num"></div>
+    </section>
+  </main>
+
+  <!-- Anuncios a pantalla completa -->
+  <section id="anuncio" class="anuncio" hidden aria-live="assertive">
+    <div id="an-titulo" class="an-titulo"></div>
+    <div id="an-sub" class="an-sub"></div>
+    <div id="an-carton" class="an-carton"></div>
+    <div id="an-premio" class="an-premio"></div>
+  </section>
+
+  <canvas id="confeti" class="capa-confeti" aria-hidden="true"></canvas>
+
+  <div id="marca-ensayo" class="marca-ensayo" hidden>ENSAYO</div>
+  <div id="reconectando" class="reconectando" hidden>Reconectando…</div>
+
+  <div id="mandos" class="mandos" aria-label="Opciones de la pantalla">
+    <button id="btn-nieve" type="button" title="Nieve (tecla N)">❄ Nieve</button>
+    <button id="btn-completa" type="button" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button>
+  </div>
+
   <script src="js/canal.js"></script>
-  <script>
-    // Marcador de posición hasta la Tarea 6: solo muestra la última bola recibida.
-    window.Bingo.alRecibir(function (m) {
-      if (m.tipo !== 'estado' || !m.sesion) return;
-      var p = m.sesion.partidas[m.sesion.partidas.length - 1];
-      var b = p && p.bolas.length ? p.bolas[p.bolas.length - 1].n : '–';
-      document.getElementById('ultima').textContent = 'Conectada · última bola: ' + b;
-    });
-    window.Bingo.pedirEstado();
-  </script>
+  <script src="js/publico.js"></script>
 </body>
 </html>
