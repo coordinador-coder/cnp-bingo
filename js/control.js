@@ -50,6 +50,8 @@
   const fmtCarton = (c) => (typeof c === 'number' ? String(c).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : String(c));
   const textoJugada = (j) => (j === 'bingo' ? 'BINGO' : 'LÍNEA');
   const sonido = B.sonido || { ding() {}, alternar() { return false; }, activo: () => false };
+  const voz = B.voz || { cantar() {}, alternar() { return false; }, activo: () => false, parar() {},
+    dictar() { return null; }, detener() {}, dictadoDisponible: () => false, hayApi: () => false };
 
   function leerCarton(texto) {
     const s = String(texto || '').trim();
@@ -350,6 +352,8 @@
     if (!r) return;
     premiosDelDia = false;
     sonido.ding();
+    const v = enCurso();
+    if (v && v.bolas.length) voz.cantar(v.bolas[v.bolas.length - 1].n, { alAviso: (t) => avisar(t, 'atencion', 6000) });
     const bola = $('bola');
     bola.classList.remove('pop');
     void bola.offsetWidth;
@@ -579,6 +583,7 @@
         if (comp && d.querySelector('#comp-contenido').childNodes.length) d.showModal();
         else mostrarComprobacion();
       } else {
+        voz.detener();
         compMensaje = null;
         pasoMostrado = null;
       }
@@ -600,6 +605,7 @@
 
   function pintarComprobacion() {
     const caja = $('comp-contenido');
+    voz.detener(); // los campos se vuelven a crear: el dictado en marcha ya no tendría dónde escribir
     caja.textContent = '';
     const jugada = sesion.comprobacion.jugada;
     if (comp.paso === 'entrada') caja.append(pasoEntrada(jugada));
@@ -617,6 +623,34 @@
     el.textContent = compMensaje ? compMensaje.texto : '';
     el.className = 'comp-mensaje' + (compMensaje ? ' ' + (compMensaje.tipo || '') : '');
     el.hidden = !compMensaje;
+  }
+
+  // 🎤 junto al campo de números: pulsar = empezar a dictar, volver a pulsar = parar. Lo dictado se escribe
+  // en el campo (y dispara el «input» normal: chips y validación); el operador lo revisa antes de comprobar.
+  function botonDictado(inp) {
+    const ok = voz.dictadoDisponible();
+    const btn = h('button', { class: 'btn-mic', type: 'button', text: '🎤', title: 'Dictar los números',
+      'aria-label': 'Dictar los números', 'aria-pressed': 'false' });
+    const caja = h('div', { class: 'voz-caja' }, btn);
+    if (!ok) {
+      btn.disabled = true;
+      btn.title = 'Sin internet: usa el teclado';
+      caja.append(h('span', { class: 'voz-sin', text: 'Sin internet: usa el teclado' }));
+      return caja;
+    }
+    let escuchando = false;
+    const estado = (v) => { escuchando = v; btn.classList.toggle('on', v); btn.setAttribute('aria-pressed', String(v)); };
+    btn.addEventListener('click', () => {
+      if (escuchando) { voz.detener(); estado(false); return; }
+      const base = inp.value.trim();
+      estado(true);
+      voz.dictar({
+        alTexto: (t) => { inp.value = (base ? base + ' ' : '') + t; inp.dispatchEvent(new Event('input', { bubbles: true })); },
+        alError: (m) => { avisar(m, 'atencion', 6000); },
+        alFin: () => estado(false),
+      });
+    });
+    return caja;
   }
 
   function pasoEntrada(jugada) {
@@ -638,7 +672,8 @@
       const fb = h('div');
       inputs.push(inp);
       salidasFila.push(fb);
-      rejilla.append(h('label', { class: 'campo' }, nFilas === 1 ? 'Números de la línea' : 'Fila ' + (i + 1), inp), fb);
+      rejilla.append(h('label', { class: 'campo' }, nFilas === 1 ? 'Números de la línea' : 'Fila ' + (i + 1),
+        h('div', { class: 'voz-fila' }, inp, botonDictado(inp))), fb);
     }
     frag.append(rejilla);
     const veredicto = h('div', { class: 'veredicto', hidden: true });
@@ -940,6 +975,7 @@
     $('m-deshacer').disabled = comprobando || !vivo || !vivo.bolas.length;
     $('m-sonido').textContent = sonido.activo() ? '🔔 Sonido de bola: activado' : '🔕 Sonido de bola: apagado';
     $('m-nieve').textContent = textoNieve();
+    $('m-voz').textContent = textoVoz();
     $('dlg-menu').showModal();
   }
   const delMenu = (fn) => () => { $('dlg-menu').close(); fn(); };
@@ -959,6 +995,8 @@
     $('m-nieve').textContent = textoNieve();
     enviar();
   });
+  const textoVoz = () => (voz.activo() ? '🗣️ Voz que canta: activada' : '🗣️ Voz que canta: apagada');
+  $('m-voz').addEventListener('click', () => { voz.alternar(); $('m-voz').textContent = textoVoz(); });
   $('m-sonido').addEventListener('click', () => {
     const on = sonido.alternar();
     $('m-sonido').textContent = on ? '🔔 Sonido de bola: activado' : '🔕 Sonido de bola: apagado';

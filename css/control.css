@@ -302,3 +302,13 @@ dialog .avisos { top: 12px; }
 .comp-mensaje.error { background: #fde2e2; color: var(--rojo); }
 .comp-mensaje.atencion { background: #fff3c4; color: #6b4b00; }
 .comp-mensaje.bien { background: var(--verde-claro); color: var(--verde); }
+
+/* Dictado (🎤) junto al campo de números */
+.voz-fila { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.voz-fila input { flex: 1; min-width: 200px; }
+.voz-caja { display: contents; }
+.btn-mic { font-size: 22px; line-height: 1; padding: 6px 10px; border-radius: 10px; border: 2px solid var(--azul);
+  background: #fff; cursor: pointer; }
+.btn-mic.on { background: var(--rojo); border-color: var(--rojo); }
+.btn-mic:disabled { border-color: #bbb; background: #eee; filter: grayscale(1); opacity: .6; cursor: not-allowed; }
+.voz-sin { flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--gris); }
