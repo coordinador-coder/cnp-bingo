@@ -51,7 +51,7 @@
   const textoJugada = (j) => (j === 'bingo' ? 'BINGO' : 'LÍNEA');
   const sonido = B.sonido || { ding() {}, alternar() { return false; }, activo: () => false };
   const voz = B.voz || { cantar() {}, alternar() { return false; }, activo: () => false, parar() {},
-    dictar() { return null; }, detener() {}, dictadoDisponible: () => false, hayApi: () => false };
+    dictar() { return null; }, detener() {}, terminar() {}, motivoNoDisponible: () => 'api', dictadoDisponible: () => false, hayApi: () => false };
 
   function leerCarton(texto) {
     const s = String(texto || '').trim();
@@ -352,13 +352,13 @@
     if (!r) return;
     premiosDelDia = false;
     sonido.ding();
-    const v = enCurso();
-    if (v && v.bolas.length) voz.cantar(v.bolas[v.bolas.length - 1].n, { alAviso: (t) => avisar(t, 'atencion', 6000) });
     const bola = $('bola');
     bola.classList.remove('pop');
     void bola.offsetWidth;
     bola.classList.add('pop');
     pintar();
+    const v = enCurso();
+    if (v && v.bolas.length) voz.cantar(v.bolas[v.bolas.length - 1].n, { alAviso: (t) => avisar(t, 'atencion', 6000) });
   }
 
   function nuevaPartida() {
@@ -366,6 +366,7 @@
     if (sesion.comprobacion) { avisar('Primero termina la comprobación', 'error'); return; }
     const vivo = enCurso();
     const empezar = (confirmacion) => {
+      voz.parar();
       const anterior = enCurso();
       noSacarHasta = Date.now() + 600;
       // «Premios del día» se mantiene en el proyector hasta la primera bola.
@@ -398,6 +399,7 @@
       palabra: 'DESHACER',
       boton: 'Deshacer la bola ' + n,
     }).then((ok) => {
+      if (ok) voz.parar();
       if (ok && despachar({ tipo: 'DESHACER_BOLA', t: Date.now(), confirmacion: ok })) {
         avisar('Bola ' + n + ' deshecha', 'atencion');
       }
@@ -605,6 +607,7 @@
 
   function pintarComprobacion() {
     const caja = $('comp-contenido');
+    botonesMic.length = 0;
     voz.detener(); // los campos se vuelven a crear: el dictado en marcha ya no tendría dónde escribir
     caja.textContent = '';
     const jugada = sesion.comprobacion.jugada;
@@ -627,30 +630,39 @@
 
   // 🎤 junto al campo de números: pulsar = empezar a dictar, volver a pulsar = parar. Lo dictado se escribe
   // en el campo (y dispara el «input» normal: chips y validación); el operador lo revisa antes de comprobar.
+  const botonesMic = [];
+  function pintarMic(m) {
+    const motivo = voz.motivoNoDisponible();
+    m.btn.disabled = !!motivo;
+    m.nota.hidden = !motivo;
+    m.nota.textContent = motivo === 'api' ? 'Dictado no disponible en este navegador: usa el teclado' : 'Sin internet: usa el teclado';
+    m.btn.title = motivo ? m.nota.textContent : 'Dictar los números';
+    if (motivo && m.parar) m.parar();
+  }
+  const refrescarMics = () => botonesMic.forEach(pintarMic);
+  window.addEventListener('online', refrescarMics);
+  window.addEventListener('offline', refrescarMics);
+
   function botonDictado(inp) {
-    const ok = voz.dictadoDisponible();
-    const btn = h('button', { class: 'btn-mic', type: 'button', text: '🎤', title: 'Dictar los números',
-      'aria-label': 'Dictar los números', 'aria-pressed': 'false' });
-    const caja = h('div', { class: 'voz-caja' }, btn);
-    if (!ok) {
-      btn.disabled = true;
-      btn.title = 'Sin internet: usa el teclado';
-      caja.append(h('span', { class: 'voz-sin', text: 'Sin internet: usa el teclado' }));
-      return caja;
-    }
+    const btn = h('button', { class: 'btn-mic', type: 'button', text: '🎤', 'aria-label': 'Dictar los números', 'aria-pressed': 'false' });
+    const nota = h('span', { class: 'voz-sin', hidden: true });
+    const m = { btn, nota, parar: null };
     let escuchando = false;
     const estado = (v) => { escuchando = v; btn.classList.toggle('on', v); btn.setAttribute('aria-pressed', String(v)); };
+    m.parar = () => { if (escuchando) { voz.detener(); estado(false); } };
     btn.addEventListener('click', () => {
-      if (escuchando) { voz.detener(); estado(false); return; }
+      if (escuchando) { voz.terminar(); estado(false); return; }
       const base = inp.value.trim();
       estado(true);
       voz.dictar({
         alTexto: (t) => { inp.value = (base ? base + ' ' : '') + t; inp.dispatchEvent(new Event('input', { bubbles: true })); },
-        alError: (m) => { avisar(m, 'atencion', 6000); },
+        alError: (msg) => { avisar(msg, 'atencion', 6000); },
         alFin: () => estado(false),
       });
     });
-    return caja;
+    botonesMic.push(m);
+    pintarMic(m);
+    return h('div', { class: 'voz-caja' }, btn, nota);
   }
 
   function pasoEntrada(jugada) {

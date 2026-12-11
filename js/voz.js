@@ -106,8 +106,8 @@
   }
 
   // ---------- Dictado ----------
-  const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const hayApi = () => !!Reco;
+  const dameReco = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+  const hayApi = () => !!dameReco();
   const hayRed = () => navigator.onLine !== false;
   const dictadoDisponible = () => hayApi() && hayRed();
 
@@ -120,12 +120,28 @@
   };
 
   let reco = null;
+  let opActual = null;
+  let finDado = true;
+  // Avisa una sola vez de que la sesión terminó (para que su botón vuelva a «apagado»).
+  function darFin() {
+    const op = opActual;
+    opActual = null;
+    if (op && !finDado) { finDado = true; if (op.alFin) { try { op.alFin(); } catch (e) { /* nada */ } } }
+  }
+  // Corta ya (diálogo cerrado/repintado, o empieza otro dictado). Avisa a la sesión cortada.
   function detener() {
     const r = reco;
     reco = null;
-    if (!r) return;
-    try { r.abort(); } catch (e) { /* nada */ }
+    if (r) { try { r.abort(); } catch (e) { /* nada */ } }
+    darFin();
   }
+  // Parada pedida por el operador: stop() conserva las últimas palabras; alFin llega en onend.
+  function terminar() {
+    if (!reco) { darFin(); return; }
+    try { reco.stop(); } catch (e) { detener(); }
+  }
+  // Por qué no hay dictado: 'api' (navegador sin reconocimiento), 'red' (sin internet) o null.
+  const motivoNoDisponible = () => (!hayApi() ? 'api' : !hayRed() ? 'red' : null);
 
   // alTexto(texto): todo lo dictado en esta sesión (definitivo + provisional). alFin(): terminó.
   // alError(mensaje): mensaje corto en español.
@@ -133,7 +149,7 @@
     detener();
     if (!dictadoDisponible()) { if (op.alError) op.alError('Sin internet: usa el teclado'); if (op.alFin) op.alFin(); return null; }
     let r;
-    try { r = new Reco(); } catch (e) { if (op.alError) op.alError('No se puede usar el micrófono: usa el teclado'); if (op.alFin) op.alFin(); return null; }
+    try { const Reco = dameReco(); r = new Reco(); } catch (e) { if (op.alError) op.alError('No se puede usar el micrófono: usa el teclado'); if (op.alFin) op.alFin(); return null; }
     r.lang = 'es-ES';
     r.interimResults = true;
     r.continuous = true;
@@ -146,14 +162,16 @@
       if (reco !== r) return;
       if (op.alError) op.alError(MENSAJES[e.error] || 'El dictado ha fallado: usa el teclado');
     };
-    r.onend = () => { if (reco === r) { reco = null; if (op.alFin) op.alFin(); } };
+    r.onend = () => { if (reco === r) { reco = null; darFin(); } };
     reco = r;
-    try { r.start(); } catch (e) { reco = null; if (op.alError) op.alError('No se puede usar el micrófono: usa el teclado'); if (op.alFin) op.alFin(); }
+    opActual = op;
+    finDado = false;
+    try { r.start(); } catch (e) { reco = null; if (op.alError) op.alError('No se puede usar el micrófono: usa el teclado'); darFin(); }
     return { detener };
   }
 
   B.voz = Object.assign({}, api, {
     cantar, alternar, activo: () => canta, parar,
-    dictar, detener, dictadoDisponible, hayApi, hayRed,
+    dictar, detener, terminar, motivoNoDisponible, dictadoDisponible, hayApi, hayRed,
   });
 })();
