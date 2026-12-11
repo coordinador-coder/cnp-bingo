@@ -294,3 +294,11 @@ body.ensayo #cabecera { background: linear-gradient(90deg, #7a3300, var(--naranj
 .comp-rejilla .problemas, .comp-rejilla .fila-ok { font-size: 14px; }
 .dlg-comp .veredicto { font-size: 19px; padding: 6px 12px; }
 .dlg-comp .comp-pie { margin-top: 8px; }
+
+/* Avisos dentro de un diálogo abierto y línea de avisos de la comprobación */
+dialog .avisos { top: 12px; }
+.comp-mensaje { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; font-size: 18px; font-weight: 800;
+  background: var(--azul-palido); color: var(--azul); }
+.comp-mensaje.error { background: #fde2e2; color: var(--rojo); }
+.comp-mensaje.atencion { background: #fff3c4; color: #6b4b00; }
+.comp-mensaje.bien { background: var(--verde-claro); color: var(--verde); }

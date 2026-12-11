@@ -39,13 +39,24 @@
     try { destino.postMessage({ app: APP, tipo: 'pedir-estado' }, '*'); return true; } catch (e) { return false; }
   }
 
-  // fn(mensaje, evento) para cada mensaje de esta app. Si alguien pide el estado, recordamos su
-  // ventana: así, si se recarga la de control, el proyector vuelve a quedar conectado.
+  // ¿Es la ventana del proyector que abrimos nosotros? También vale si la abrió esta misma pestaña
+  // antes de recargarse (su `opener` sigue siendo esta ventana). `opener` se puede leer entre orígenes.
+  function esNuestroPublico(w) {
+    if (!w || w === window) return false;
+    if (w === publico) return true;
+    try { return w.opener === window; } catch (e) { return false; }
+  }
+
+  // fn(mensaje, evento) para cada mensaje de esta app que venga de una ventana conocida:
+  // en control, del proyector que abrimos; en el proyector, de la ventana que lo abrió.
+  // Cualquier otra ventana (otra pestaña, un iframe…) se ignora.
   function alRecibir(fn) {
     window.addEventListener('message', (ev) => {
       const m = ev.data;
       if (!m || typeof m !== 'object' || m.app !== APP) return;
-      if (m.tipo === 'pedir-estado' && ev.source && ev.source !== window) publico = ev.source;
+      const deControl = !!window.opener && ev.source === window.opener;
+      if (!deControl && !esNuestroPublico(ev.source)) return;
+      if (m.tipo === 'pedir-estado' && !deControl) publico = ev.source; // reconexión tras recargar control
       fn(m, ev);
     });
   }

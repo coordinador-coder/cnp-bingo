@@ -114,8 +114,19 @@
     return r;
   }
 
+  // Los diálogos modales están en la «capa superior», por encima de cualquier z-index: si hay uno
+  // abierto, los avisos se meten dentro de él para que se vean. En la comprobación, además, el aviso
+  // queda escrito en una línea fija del propio diálogo.
+  let compMensaje = null;
   function avisar(texto, tipo, ms) {
     const caja = $('avisos');
+    const abierto = document.querySelector('dialog[open]');
+    const destino = abierto || document.body;
+    if (caja.parentNode !== destino) destino.append(caja);
+    if (abierto && abierto.id === 'dlg-comp') {
+      compMensaje = { texto, tipo, t: Date.now() };
+      pintarMensajeComp();
+    }
     const a = h('div', { class: 'aviso ' + (tipo || ''), role: tipo === 'error' ? 'alert' : 'status', text: texto });
     caja.append(a);
     while (caja.children.length > 3) caja.firstChild.remove();
@@ -399,7 +410,11 @@
       boton: 'Archivar y empezar de cero',
     }).then((ok) => {
       if (!ok) return;
-      descargarRespaldo();
+      const descargado = descargarRespaldo();
+      if (!descargado && !almacen) {
+        avisar('No se ha podido descargar el respaldo y el navegador no guarda: no se ha borrado nada', 'error', 7000);
+        return;
+      }
       if (almacen) {
         let snap = null;
         try { snap = almacen.archivarYEmpezar(ok); } catch (e) { snap = null; }
@@ -445,6 +460,9 @@
   $('modo-real').addEventListener('click', () => crear('real'));
   $('modo-ensayo').addEventListener('click', () => crear('ensayo'));
   $('dlg-modo').addEventListener('cancel', (e) => e.preventDefault());
+  $('dlg-modo').addEventListener('close', () => {
+    setTimeout(() => { if (!sesion) elegirModo(); }, 0);
+  });
 
   // ---------- Diálogo: confirmar escribiendo una palabra ----------
   let resolverPalabra = null;
@@ -480,6 +498,11 @@
   $('palabra-ok').addEventListener('click', () => { const p = palabraEscrita(); if (p) terminarPalabra(p); });
   $('palabra-cancelar').addEventListener('click', () => terminarPalabra(null));
   $('dlg-palabra').addEventListener('cancel', (e) => { e.preventDefault(); terminarPalabra(null); });
+  $('dlg-palabra').addEventListener('close', () => { if (resolverPalabra) terminarPalabra(null); });
+  // Al cerrarse cualquier diálogo, los avisos vuelven a la página.
+  document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => {
+    if ($('avisos').parentNode === d) document.body.append($('avisos'));
+  }));
 
   // ---------- Diálogo: comprobación ----------
   function abrirComprobacion(jugada) {
@@ -519,14 +542,25 @@
     return { paso: 'entrada' };
   }
 
+  // Premios que salen como botones grandes; el resto va en «Otro premio» (mismo criterio que premios.js).
+  const PRINCIPALES = { linea: ['toalla', 'vino'], bingo: ['vale-cena'] };
+
   function nuevoPremio(jugada) {
     return { mayor: null, premioId: null, codigo: '', extra: '', nombre: '', jugada };
   }
 
+  let pasoMostrado = null;
+  const mensajeRecien = () => !!(compMensaje && Date.now() - compMensaje.t < 300);
   function mostrarComprobacion() {
     if (!sesion || !sesion.comprobacion) return;
     if (!comp) comp = reconstruirPaso();
     const d = $('dlg-comp');
+    // Bloqueo antidoble clic solo al abrir o al cambiar de paso (no en cada repintado).
+    if (!d.open || pasoMostrado !== comp) {
+      compBloqueadaHasta = Date.now() + 450;
+      if (pasoMostrado !== comp && pasoMostrado !== null && !mensajeRecien()) compMensaje = null;
+      pasoMostrado = comp;
+    }
     pintarComprobacion();
     if (!d.open) d.showModal();
     const f = d.querySelector('[data-foco]');
@@ -534,6 +568,22 @@
     else if (document.activeElement && d.contains(document.activeElement)) document.activeElement.blur();
   }
   $('dlg-comp').addEventListener('cancel', (e) => e.preventDefault()); // Esc no cierra: hay que decidir
+  // Chrome puede cerrar el diálogo con un segundo Esc sin pasar por 'cancel': si la comprobación sigue
+  // abierta en la sesión, se vuelve a mostrar (si no, el bombo quedaría bloqueado sin forma de seguir).
+  // Se reabre tal cual, sin repintar, para no perder lo que ya se había escrito.
+  $('dlg-comp').addEventListener('close', () => {
+    setTimeout(() => {
+      const d = $('dlg-comp');
+      if (d.open) return;
+      if (sesion && sesion.comprobacion) {
+        if (comp && d.querySelector('#comp-contenido').childNodes.length) d.showModal();
+        else mostrarComprobacion();
+      } else {
+        compMensaje = null;
+        pasoMostrado = null;
+      }
+    }, 0);
+  });
 
   function cabeceraComp(jugada, titulo) {
     return h('div', { class: 'comp-cab' },
@@ -549,13 +599,24 @@
   }, true);
 
   function pintarComprobacion() {
-    compBloqueadaHasta = Date.now() + 450;
     const caja = $('comp-contenido');
     caja.textContent = '';
     const jugada = sesion.comprobacion.jugada;
     if (comp.paso === 'entrada') caja.append(pasoEntrada(jugada));
     else if (comp.paso === 'premio') caja.append(pasoPremio(jugada));
     else caja.append(pasoResultado(jugada));
+    caja.append(h('p', { id: 'comp-mensaje', class: 'comp-mensaje', role: 'alert' }));
+    pintarMensajeComp();
+  }
+
+  // Línea de avisos dentro del diálogo (errores del núcleo, «Elige un premio», «Quedan 2: Vino»…).
+  // Se mantiene hasta el siguiente cambio de paso.
+  function pintarMensajeComp() {
+    const el = document.getElementById('comp-mensaje');
+    if (!el) return;
+    el.textContent = compMensaje ? compMensaje.texto : '';
+    el.className = 'comp-mensaje' + (compMensaje ? ' ' + (compMensaje.tipo || '') : '');
+    el.hidden = !compMensaje;
   }
 
   function pasoEntrada(jugada) {
@@ -674,10 +735,11 @@
       return frag;
     }
 
-    const sug = B.sugerencias(jugada, pr.mayor, sesion.premios);
-    const otros = sesion.premios
-      .filter((p) => !sug.some((s) => s.id === p.id) && (pr.mayor || !p.soloMayores))
-      .map((p) => Object.assign({}, p, { agotado: p.entregados >= p.cantidad }));
+    const todas = B.sugerencias(jugada, pr.mayor, sesion.premios);
+    const sug = todas.filter((p) => PRINCIPALES[jugada].includes(p.id));
+    const otros = todas.filter((p) => !PRINCIPALES[jugada].includes(p.id)).concat(sesion.premios
+      .filter((p) => !todas.some((s) => s.id === p.id) && (pr.mayor || !p.soloMayores))
+      .map((p) => Object.assign({}, p, { agotado: p.entregados >= p.cantidad })));
     const boton = (p, pequeno) => {
       const quedan = p.cantidad - p.entregados;
       const b = h('button', {
@@ -692,7 +754,8 @@
       return b;
     };
     frag.append(h('div', { class: 'sub', text: 'Premio sugerido' + (pr.mayor ? '' : ' (menor de edad)') }));
-    frag.append(h('div', { class: 'premios-botones' }, sug.map((p) => boton(p, false))));
+    if (sug.length) frag.append(h('div', { class: 'premios-botones' }, sug.map((p) => boton(p, false))));
+    else frag.append(h('p', { class: 'nota', text: 'No hay premio sugerido en la lista: elige otro.' }));
     if (otros.length) {
       frag.append(h('div', { class: 'sub', text: 'Otro premio' }));
       frag.append(h('div', { class: 'premios-botones' }, otros.map((p) => boton(p, true))));
@@ -746,7 +809,8 @@
     pr.codigo = '';
     // En el bingo el vale de cena viene ya elegido (se puede cambiar).
     if (pr.jugada === 'bingo') {
-      const s = B.sugerencias('bingo', mayor, sesion.premios).find((p) => !p.agotado);
+      const s = B.sugerencias('bingo', mayor, sesion.premios)
+        .find((p) => PRINCIPALES.bingo.includes(p.id) && !p.agotado);
       if (s) {
         pr.premioId = s.id;
         if (s.esVale) pr.codigo = B.siguienteCodigoVale(sesion) || '';
