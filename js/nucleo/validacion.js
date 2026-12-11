@@ -14,6 +14,7 @@
   // veintiuno, veintidos, veintitres...
   Object.keys(UNIDADES).forEach((k) => { ESPECIALES['veinti' + k] = 20 + UNIDADES[k]; });
 
+  const tiene = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const sinAcentos = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
   function parsearNumeros(texto) {
@@ -25,16 +26,16 @@
       const t = tokens[i];
       if (/^\d+$/.test(t)) {
         numeros.push(parseInt(t, 10));
-      } else if (t in DECENAS) {
-        if (tokens[i + 1] === 'y' && tokens[i + 2] in UNIDADES) {
+      } else if (tiene(DECENAS, t)) {
+        if (tokens[i + 1] === 'y' && tiene(UNIDADES, tokens[i + 2])) {
           numeros.push(DECENAS[t] + UNIDADES[tokens[i + 2]]);
           i += 2;
         } else {
           numeros.push(DECENAS[t]);
         }
-      } else if (t in ESPECIALES) {
+      } else if (tiene(ESPECIALES, t)) {
         numeros.push(ESPECIALES[t]);
-      } else if (t in UNIDADES) {
+      } else if (tiene(UNIDADES, t)) {
         numeros.push(UNIDADES[t]);
       } else if (t === 'y') {
         // separador

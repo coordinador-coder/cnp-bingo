@@ -76,3 +76,13 @@ test('REGISTRAR_COMPROBACION guarda el intento y el registro', () => {
   assert.deepStrictEqual(r.sesion.comprobacion.intentos, [{ t: 4, carton: '1127AG', filas: [F1], resultado: true }]);
   assert.strictEqual(r.sesion.registro.at(-1).tipo, 'REGISTRAR_COMPROBACION');
 });
+
+test('parsearNumeros no confunde propiedades heredadas con números', () => {
+  const a = parsearNumeros('constructor 12');
+  assert.deepStrictEqual(a.numeros, [12]);
+  assert.deepStrictEqual(a.noEntendido, ['constructor']);
+  const b = parsearNumeros('treinta y constructor');
+  assert.deepStrictEqual(b.numeros, [30]);
+  assert.deepStrictEqual(b.noEntendido, ['constructor']);
+  assert.deepStrictEqual(parsearNumeros('toString valueOf').noEntendido, ['toString', 'valueOf']);
+});
