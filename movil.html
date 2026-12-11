@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06214f">
+<title>Bingo de Navidad — Club Natación Pamplona</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="css/comun.css">
+<link rel="stylesheet" href="css/movil.css">
+</head>
+<body>
+  <header class="cab">
+    <img class="logo" src="assets/logo.png" alt="">
+    <div class="marca"><b>Bingo de Navidad</b><span>Club Natación Pamplona</span></div>
+    <span id="ensayo" class="ensayo" hidden>ENSAYO</span>
+  </header>
+
+  <div id="sin-sala" class="banner-sala" role="status" hidden>⚠ Sin conexión con la sala</div>
+
+  <main>
+    <section id="espera" class="espera">
+      <p id="espera-texto">Conectando…</p>
+      <p class="nota">Esta página se actualiza sola. No hace falta recargar.</p>
+    </section>
+
+    <section id="juego" hidden>
+      <div id="partida" class="partida"></div>
+      <div id="anuncio" class="anuncio" role="status" aria-live="polite" hidden></div>
+      <div class="fila-bola">
+        <div id="bola" class="bola vacia"><span id="bola-num" class="num">–</span></div>
+        <div class="lado">
+          <div id="contador" class="contador num"></div>
+          <div class="ant-tit">Anteriores</div>
+          <div id="anteriores" class="anteriores num"></div>
+        </div>
+      </div>
+      <div id="tablero" class="tablero num" aria-label="Tablero de bolas salidas"></div>
+    </section>
+  </main>
+
+  <footer class="pie">Solo para seguir el juego: los premios se comprueban en la sala.</footer>
+
+  <script src="config.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="js/movil.js"></script>
+</body>
+</html>

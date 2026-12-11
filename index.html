@@ -14,6 +14,7 @@
     <div id="modo" class="modo"></div>
     <div id="info-partida" class="info-partida"></div>
     <div id="estado-guardado" class="estado-guardado"></div>
+    <button id="estado-moviles" class="estado-moviles" type="button" title="Página del móvil (QR)">Móviles: …</button>
     <button id="btn-proyector" class="btn-cab" type="button">📽️ Abrir pantalla del proyector</button>
     <button id="btn-menu" class="btn-cab" type="button">☰ Más opciones</button>
   </header>
@@ -114,13 +115,39 @@
       <button id="m-sonido" type="button"></button>
       <button id="m-voz" type="button"></button>
       <button id="m-nieve" type="button"></button>
+      <button id="m-moviles" type="button">📱 Conectar móviles</button>
+      <button id="m-qr" type="button">🖨️ Imprimir QR para las mesas</button>
       <button id="m-borrar" class="peligro" type="button">🗑️ Borrar sesión / empezar de cero</button>
     </div>
     <div class="fila-botones"><button id="m-cerrar" class="btn-sec" type="button" autofocus>Cerrar</button></div>
   </dialog>
 
+  <!-- Conectar móviles (espejo en Supabase) -->
+  <dialog id="dlg-moviles" class="dlg dlg-moviles">
+    <form id="moviles-form" method="dialog">
+      <h2>📱 Móviles</h2>
+      <p id="moviles-estado"></p>
+      <p class="nota">Con internet, la partida se copia a la página del móvil (la del QR) para que la gente
+        siga las bolas. Si se va internet, el bingo sigue igual aquí y en el proyector.</p>
+      <div id="moviles-entrar">
+        <label class="campo">Correo del operador
+          <input id="moviles-email" type="email" autocomplete="username" spellcheck="false"></label>
+        <label class="campo">Contraseña
+          <input id="moviles-clave" type="password" autocomplete="current-password"></label>
+      </div>
+      <p id="moviles-error" class="error" role="alert"></p>
+      <div class="fila-botones">
+        <button id="moviles-cerrar" class="btn-sec" type="button">Cerrar</button>
+        <button id="moviles-salir" class="btn-sec" type="button">Desconectar</button>
+        <button id="moviles-ok" class="btn-grande azul" type="submit">Conectar</button>
+      </div>
+    </form>
+  </dialog>
+
   <pre id="impresion" class="impresion"></pre>
 
+  <script src="config.js"></script>
+  <script src="vendor/supabase.js"></script>
   <script src="js/nucleo/sesion.js"></script>
   <script src="js/nucleo/premios.js"></script>
   <script src="js/nucleo/validacion.js"></script>
@@ -129,6 +156,7 @@
   <script src="js/canal.js"></script>
   <script src="js/sonido.js"></script>
   <script src="js/voz.js"></script>
+  <script src="js/espejo.js"></script>
   <script src="js/control.js"></script>
 </body>
 </html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR para las mesas — Bingo de Navidad</title>
+<link rel="stylesheet" href="css/comun.css">
+<style>
+  @page { size: A4 portrait; margin: 14mm; }
+  body { background: #fff; color: var(--azul-osc); text-align: center; }
+  .hoja { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6mm; padding: 10mm; }
+  .logo { height: 42mm; width: auto; }
+  h1 { margin: 0; font-size: 15mm; line-height: 1; font-weight: 900; color: var(--rojo); }
+  .club { margin: 0; font-size: 7mm; font-weight: 700; }
+  .qr { width: 120mm; max-width: 80vw; aspect-ratio: 1; border: 2mm solid var(--azul); border-radius: 5mm; padding: 2mm; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .lema { margin: 0; font-size: 11mm; font-weight: 900; }
+  .url { margin: 0; font-size: 4mm; color: var(--gris); word-break: break-all; }
+  .falta { max-width: 40em; font-size: 20px; padding: 1em; border-radius: 12px; background: var(--azul-palido); }
+  .mandos { position: fixed; top: 12px; right: 12px; display: flex; gap: 8px; }
+  .mandos button { padding: .6em 1.2em; border-radius: 999px; border: 0; background: var(--azul); color: #fff; font-weight: 700; }
+  @media print { .mandos { display: none; } .hoja { min-height: auto; } }
+</style>
+</head>
+<body>
+  <div class="mandos">
+    <button id="btn-imprimir" type="button">🖨️ Imprimir</button>
+    <button id="btn-cerrar" type="button">Cerrar</button>
+  </div>
+  <main class="hoja">
+    <img class="logo" src="assets/logo.png" alt="Club Natación Pamplona">
+    <h1>Bingo de Navidad</h1>
+    <p class="club">Club Natación Pamplona</p>
+    <div id="qr" class="qr" hidden></div>
+    <p id="lema" class="lema" hidden>📱 Sigue el bingo en tu móvil</p>
+    <p id="url" class="url"></p>
+    <p id="falta" class="falta" hidden>La dirección de la página del móvil aún no está configurada
+      (<b>URL_MOVIL</b> en <b>config.js</b>). Avisa a Jon.</p>
+  </main>
+  <script src="config.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="js/qr.js"></script>
+  <script>
+    (function () {
+      var url = (window.CNP_CONFIG && window.CNP_CONFIG.URL_MOVIL) || '';
+      var svg = url && window.Bingo && window.Bingo.dibujarQR ? window.Bingo.dibujarQR(url, 'QR de la página del bingo en el móvil') : null;
+      if (svg) {
+        document.getElementById('qr').append(svg);
+        document.getElementById('qr').hidden = false;
+        document.getElementById('lema').hidden = false;
+        document.getElementById('url').textContent = url;
+      } else {
+        document.getElementById('falta').hidden = false;
+        document.getElementById('btn-imprimir').disabled = true;
+      }
+      document.getElementById('btn-imprimir').addEventListener('click', function () { window.print(); });
+      document.getElementById('btn-cerrar').addEventListener('click', function () { window.close(); });
+    })();
+  </script>
+</body>
+</html>

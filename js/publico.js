@@ -370,6 +370,16 @@
   window.addEventListener('focus', pedir);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pedir(); });
 
+  // ---------- QR de la página del móvil ----------
+  // Sin URL_MOVIL en config.js (o sin la librería) el hueco sigue oculto.
+  (function ponerQR() {
+    const url = window.CNP_CONFIG && window.CNP_CONFIG.URL_MOVIL;
+    const svg = url && typeof B.dibujarQR === 'function' ? B.dibujarQR(url, 'QR para seguir el bingo en el móvil') : null;
+    if (!svg) return;
+    $('qr-movil-img').append(svg);
+    $('qr-movil').hidden = false;
+  }());
+
   // ---------- Arranque ----------
   ponerNieve(leerNieve(), false);
   pintar();

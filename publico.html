@@ -37,8 +37,11 @@
         <div class="anteriores-tit">Anteriores</div>
         <div id="anteriores" class="anteriores num"></div>
       </div>
-      <!-- Hueco para el QR de la página del móvil (Tarea 8) -->
-      <div id="qr-movil" class="qr-movil" hidden></div>
+      <!-- QR de la página del móvil (solo si config.js tiene URL_MOVIL) -->
+      <div id="qr-movil" class="qr-movil" hidden>
+        <div id="qr-movil-img" class="qr-movil-img"></div>
+        <div class="qr-movil-txt">📱 Síguelo en el móvil</div>
+      </div>
     </section>
 
     <section class="der" aria-label="Tablero">
@@ -64,6 +67,9 @@
     <button id="btn-completa" type="button" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button>
   </div>
 
+  <script src="config.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="js/qr.js"></script>
   <script src="js/canal.js"></script>
   <script src="js/publico.js"></script>
 </body>

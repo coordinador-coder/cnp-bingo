@@ -52,6 +52,10 @@
   const sonido = B.sonido || { ding() {}, alternar() { return false; }, activo: () => false };
   const voz = B.voz || { cantar() {}, alternar() { return false; }, activo: () => false, parar() {},
     dictar() { return null; }, detener() {}, terminar() {}, motivoNoDisponible: () => 'api', dictadoDisponible: () => false, hayApi: () => false };
+  // Espejo en el móvil (Supabase). Si no ha cargado, el juego sigue igual: «Móviles: no disponible».
+  const espejo = B.espejo || { iniciar() { return false; }, publicar() {}, estado: () => 'no-disponible',
+    alCambiarEstado() {}, entrar: async () => ({ ok: false, error: 'El espejo no está disponible en este ordenador' }), salir: async () => {} };
+  const CONFIG = window.CNP_CONFIG || {};
 
   function leerCarton(texto) {
     const s = String(texto || '').trim();
@@ -96,6 +100,7 @@
 
   function enviar() {
     B.enviarEstado(sesion, anuncio);
+    try { espejo.publicar(sesion, anuncio); } catch (e) { /* el espejo nunca rompe el juego */ }
   }
 
   // Aplica una acción del núcleo. Tras cada cambio: guardar → enviar al proyector → pintar.
@@ -1013,6 +1018,71 @@
     const on = sonido.alternar();
     $('m-sonido').textContent = on ? '🔔 Sonido de bola: activado' : '🔕 Sonido de bola: apagado';
   });
+
+  // ---------- Móviles (espejo en Supabase) y QR ----------
+  const TEXTO_MOVILES = {
+    'no-disponible': 'Móviles: no disponible',
+    desconectado: 'Móviles: desconectado',
+    conectando: 'Móviles: conectando…',
+    conectado: 'Móviles: conectado',
+    'sin-conexion': 'Móviles: sin conexión',
+    'sin-permiso': 'Móviles: sin permiso',
+  };
+  function pintarMoviles() {
+    const e = espejo.estado();
+    const b = $('estado-moviles');
+    b.textContent = '📱 ' + (TEXTO_MOVILES[e] || 'Móviles: …');
+    b.className = 'estado-moviles' + (e === 'conectado' ? ' conectado' : e === 'sin-conexion' || e === 'sin-permiso' ? ' mal' : '');
+    if (!$('dlg-moviles').open) return;
+    const conSesion = e === 'conectado' || e === 'conectando' || e === 'sin-conexion' || e === 'sin-permiso';
+    $('moviles-estado').textContent = e === 'no-disponible'
+      ? 'El espejo no está disponible en este ordenador (no se ha cargado la librería). El bingo funciona igual.'
+      : e === 'sin-permiso' ? 'Este usuario no tiene permiso para publicar.'
+        : e === 'sin-conexion' ? 'Sin conexión: se reintenta solo cada 10 segundos. El bingo sigue igual.'
+          : e === 'conectado' ? '✔ Conectado: los móviles ven la partida.'
+            : e === 'conectando' ? 'Conectando…' : 'Desconectado: escribe el correo y la contraseña del operador.';
+    $('moviles-entrar').hidden = conSesion && e !== 'sin-permiso';
+    $('moviles-ok').hidden = conSesion && e !== 'sin-permiso';
+    $('moviles-salir').hidden = !conSesion;
+    $('moviles-ok').disabled = e === 'no-disponible';
+  }
+  espejo.alCambiarEstado(() => {
+    pintarMoviles();
+    if (espejo.estado() === 'sin-permiso') avisar('Este usuario no tiene permiso para publicar', 'error', 7000);
+  });
+  function abrirMoviles() {
+    $('moviles-error').textContent = '';
+    $('moviles-clave').value = '';
+    $('dlg-moviles').showModal();
+    pintarMoviles();
+    if (!$('moviles-entrar').hidden) $('moviles-email').focus();
+  }
+  $('moviles-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = $('moviles-ok');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    $('moviles-error').textContent = '';
+    const r = await espejo.entrar($('moviles-email').value, $('moviles-clave').value);
+    $('moviles-clave').value = ''; // la contraseña no se queda en ningún sitio
+    btn.disabled = false;
+    if (!r.ok) $('moviles-error').textContent = r.error;
+    pintarMoviles();
+  });
+  $('moviles-salir').addEventListener('click', async () => { await espejo.salir(); pintarMoviles(); });
+  $('moviles-cerrar').addEventListener('click', () => $('dlg-moviles').close());
+  $('m-moviles').addEventListener('click', delMenu(abrirMoviles));
+  $('m-qr').addEventListener('click', delMenu(() => {
+    if (!CONFIG.URL_MOVIL) {
+      avisar('El QR aún no está configurado: falta la dirección de la página del móvil (URL_MOVIL en config.js). Avisa a Jon.', 'atencion', 8000);
+      return;
+    }
+    const w = window.open('qr.html', 'cnp-bingo-qr');
+    if (!w) avisar('El navegador ha bloqueado la ventana: permite las ventanas emergentes para esta página', 'error', 7000);
+  }));
+  $('estado-moviles').addEventListener('click', (e) => { e.currentTarget.blur(); abrirMoviles(); });
+  espejo.iniciar({ url: CONFIG.SUPABASE_URL, clave: CONFIG.SUPABASE_CLAVE });
+  pintarMoviles();
 
   // ---------- Botones de la pantalla principal ----------
   // Tras cada clic se quita el foco del botón para que la barra espaciadora no lo vuelva a pulsar.
