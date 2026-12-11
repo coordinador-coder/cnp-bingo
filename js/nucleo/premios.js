@@ -71,9 +71,10 @@
       const premio = s.premios.find((x) => x.id === g.premioId);
       if (!premio) return { error: 'Premio desconocido' };
       const nulo = (v) => (v == null ? null : v);
+      const texto = (v) => (v == null || (typeof v === 'string' && !v.trim()) ? null : v);
       const ganador = {
         jugada: g.jugada, carton: nulo(g.carton), nombre: nulo(g.nombre), premioId: premio.id,
-        codigoVale: nulo(g.codigoVale), extra: nulo(g.extra), t: Number.isFinite(g.t) ? g.t : a.t,
+        codigoVale: texto(g.codigoVale), extra: nulo(g.extra), t: Number.isFinite(g.t) ? g.t : a.t,
       };
       const avisos = [];
       if (premio.esVale && ganador.codigoVale === null) {
@@ -83,7 +84,7 @@
       const antes = premio.entregados;
       premio.entregados = antes + 1;
       p.ganadores.push(ganador);
-      const nombre = premio.nombre.toLowerCase();
+      const nombre = premio.nombre;
       const quedan = premio.cantidad - premio.entregados;
       if (antes >= premio.cantidad || quedan === 0) avisos.unshift('Se ha agotado: ' + nombre);
       else if (quedan <= 2) avisos.unshift('Quedan ' + quedan + ': ' + nombre);

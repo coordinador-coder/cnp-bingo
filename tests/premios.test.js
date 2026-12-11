@@ -100,14 +100,14 @@ test('empate: dos entregas de línea -> 2 ganadores y entregados = 2', () => {
 test('avisos de stock: quedan N, agotado, y nunca error', () => {
   let s = conStock(conPartida(), 'vino', 3);
   let r = entregar(s, 'vino');
-  assert.strictEqual(r.aviso, 'Quedan 2: vino');
+  assert.strictEqual(r.aviso, 'Quedan 2: Vino');
   r = entregar(r.sesion, 'vino');
-  assert.strictEqual(r.aviso, 'Quedan 1: vino');
+  assert.strictEqual(r.aviso, 'Quedan 1: Vino');
   r = entregar(r.sesion, 'vino');
-  assert.strictEqual(r.aviso, 'Se ha agotado: vino');
+  assert.strictEqual(r.aviso, 'Se ha agotado: Vino');
   r = entregar(r.sesion, 'vino');
   assert.strictEqual(r.error, null);
-  assert.strictEqual(r.aviso, 'Se ha agotado: vino');
+  assert.strictEqual(r.aviso, 'Se ha agotado: Vino');
   assert.strictEqual(r.sesion.premios.find((p) => p.id === 'vino').entregados, 4);
   const lejos = entregar(conPartida(), 'vino');
   assert.strictEqual(lejos.aviso, null);
@@ -177,4 +177,29 @@ test('CERRAR_COMPROBACION no vuelve de bingo a línea', () => {
   const r = aplicar(s, { tipo: 'CERRAR_COMPROBACION', t: 4, siguiente: 'linea' });
   assert.ok(r.error);
   assert.strictEqual(r.sesion, s);
+});
+
+test('codigoVale vacío o solo espacios cuenta como null (se asigna automático)', () => {
+  let s = conPartida();
+  let r = entregar(s, 'vale-cena', { codigoVale: '' });
+  assert.strictEqual(partidaActual(r.sesion).ganadores[0].codigoVale, 'BN26-01');
+  r = entregar(r.sesion, 'vale-cena', { codigoVale: '   ' });
+  assert.strictEqual(partidaActual(r.sesion).ganadores[1].codigoVale, 'BN26-02');
+});
+
+test('aviso conserva la mayúscula original del nombre del premio', () => {
+  const s = conStock(conPartida(), 'osasuna', 1);
+  assert.strictEqual(entregar(s, 'osasuna').aviso, 'Se ha agotado: Equipación Osasuna');
+});
+
+test('ENTREGAR_PREMIO funciona en una partida recién cerrada', () => {
+  let s = conPartida();
+  s = aplicar(s, { tipo: 'CERRAR_COMPROBACION', t: 1100, siguiente: 'cerrar' }).sesion; // sin comprobación: error, no cierra
+  s = aplicar(s, { tipo: 'NUEVA_PARTIDA', t: 1200 }).sesion; // cierra la 1 y abre la 2 (vacía)
+  s = aplicar(s, { tipo: 'ABRIR_COMPROBACION', t: 1300, jugada: 'linea' }).sesion;
+  s = aplicar(s, { tipo: 'CERRAR_COMPROBACION', t: 1400, siguiente: 'cerrar' }).sesion;
+  assert.strictEqual(partidaActual(s).fase, 'cerrada');
+  const r = entregar(s, 'vino');
+  assert.strictEqual(r.error, null);
+  assert.strictEqual(partidaActual(r.sesion).ganadores.length, 1);
 });
