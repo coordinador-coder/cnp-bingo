@@ -128,3 +128,22 @@ test('acción desconocida da error', () => {
   const s = conPartida();
   assert.ok(aplicar(s, { tipo: 'XYZ', t: 1 }).error);
 });
+
+test('tipo heredado de Object.prototype no ejecuta nada', () => {
+  const s = conPartida();
+  const r = aplicar(s, { tipo: 'constructor', t: 1 });
+  assert.strictEqual(r.error, 'Acción desconocida: constructor');
+  assert.strictEqual(r.sesion, s);
+});
+
+test('SACAR_BOLA rechaza t no finito y protege contra rng fuera de rango', () => {
+  const s = conPartida();
+  assert.strictEqual(aplicar(s, { tipo: 'SACAR_BOLA', t: NaN, rng }).error, 'Hora no válida');
+  assert.strictEqual(aplicar(s, { tipo: 'SACAR_BOLA', t: undefined, rng }).error, 'Hora no válida');
+  for (const v of [1, 5, -1, NaN, undefined]) {
+    const r = aplicar(s, { tipo: 'SACAR_BOLA', t: 5000, rng: () => v });
+    assert.strictEqual(r.error, null);
+    const n = partidaActual(r.sesion).bolas[0].n;
+    assert.ok(Number.isInteger(n) && n >= 1 && n <= 90);
+  }
+});

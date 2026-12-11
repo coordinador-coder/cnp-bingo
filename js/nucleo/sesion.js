@@ -49,6 +49,7 @@
     SACAR_BOLA(s, a) {
       const p = enCurso(s);
       if (!p) return { error: 'No hay partida en curso' };
+      if (!Number.isFinite(a.t)) return { error: 'Hora no válida' };
       if (s.comprobacion) return { error: 'Hay una comprobación abierta' };
       if (p.bolas.length >= TOTAL_BOLAS) return { error: 'Ya han salido las 90 bolas' };
       const ultima = p.bolas[p.bolas.length - 1];
@@ -58,7 +59,10 @@
       const salidas = bolasSalidas(p);
       const quedan = [];
       for (let n = 1; n <= TOTAL_BOLAS; n++) if (!salidas.has(n)) quedan.push(n);
-      const n = quedan[Math.floor(a.rng() * quedan.length)];
+      let idx = Math.floor(a.rng() * quedan.length);
+      if (!Number.isInteger(idx) || idx < 0) idx = 0;
+      if (idx >= quedan.length) idx = quedan.length - 1;
+      const n = quedan[idx];
       p.bolas.push({ n, t: a.t });
       return { datos: { n, partida: p.numero } };
     },
@@ -95,11 +99,20 @@
       s.comprobacion = null;
       return { datos: { jugada, siguiente: a.siguiente, partida: p.numero } };
     },
+
+    REGISTRAR_COMPROBACION(s, a) {
+      if (!s.comprobacion) return { error: 'No hay comprobación abierta' };
+      s.comprobacion.intentos.push({
+        t: a.t, carton: a.carton == null ? null : a.carton, filas: a.filas, resultado: !!a.resultado,
+      });
+      return { datos: { carton: a.carton == null ? null : a.carton, resultado: !!a.resultado } };
+    },
   };
 
   function aplicar(sesion, accion) {
-    const manejador = manejadores[accion && accion.tipo];
-    if (!manejador) return { sesion, error: 'Acción desconocida', aviso: null };
+    const tipo = accion && accion.tipo;
+    const manejador = Object.prototype.hasOwnProperty.call(manejadores, tipo) ? manejadores[tipo] : null;
+    if (!manejador) return { sesion, error: 'Acción desconocida: ' + tipo, aviso: null };
     const copia = JSON.parse(JSON.stringify(sesion));
     const r = manejador(copia, accion);
     if (r.error) return { sesion, error: r.error, aviso: null };
