@@ -1,0 +1,6 @@
+BINGO CNP - cómo abrirlo (5 líneas)
+1. Con internet: abre https://coordinador-coder.github.io/cnp-bingo/ en Chrome o Edge (es el control; la pantalla del proyector se abre desde ahí).
+2. Instalar: en el menú «Más opciones» pulsa «Instalar en este ordenador» (o el icono de instalar de la barra de direcciones).
+3. Sin internet: tras abrirla una vez con internet, o instalada, la app abre y juega sin red; solo los móviles necesitan internet.
+4. Copia USB: copia esta carpeta entera y haz doble clic en index.html (no hace falta instalar nada; el proyector se sincroniza igual).
+5. Copias de seguridad: «Descargar respaldo» las guarda en la carpeta Descargas del ordenador; la sesión también se guarda sola en el navegador.

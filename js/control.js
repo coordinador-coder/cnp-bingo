@@ -824,6 +824,7 @@
     };
     if (elegido && elegido.esVale) campo('Código del vale', 'codigo', 'BN26-01');
     campo('Premio extra (opcional)', 'extra', 'p. ej. Cóctel del bar');
+    campos.append(h('p', { class: 'nota', text: 'Se verá en pantalla y en los móviles' }));
     campo('Nombre o n.º de socio (opcional)', 'nombre', '');
     frag.append(campos);
 
@@ -1071,6 +1072,18 @@
   });
   $('moviles-salir').addEventListener('click', async () => { await espejo.salir(); pintarMoviles(); });
   $('moviles-cerrar').addEventListener('click', () => $('dlg-moviles').close());
+  $('dlg-moviles').addEventListener('close', () => { $('moviles-clave').value = ''; }); // también con Esc
+  // «Instalar en este ordenador»: solo aparece cuando el navegador lo permite (js/registro-sw.js).
+  const inst = window.CNP_INSTALAR;
+  if (inst) {
+    const pintarInstalar = () => { $('m-instalar').hidden = !inst.disponible(); };
+    inst.alCambiar(pintarInstalar);
+    pintarInstalar();
+    $('m-instalar').addEventListener('click', delMenu(async () => {
+      const r = await inst.instalar();
+      if (r === 'accepted') avisar('Instalando el Bingo CNP en este ordenador…', 'info', 5000);
+    }));
+  }
   $('m-moviles').addEventListener('click', delMenu(abrirMoviles));
   $('m-qr').addEventListener('click', delMenu(() => {
     if (!CONFIG.URL_MOVIL) {

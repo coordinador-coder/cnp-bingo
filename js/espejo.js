@@ -9,11 +9,18 @@
   const ESPERA_PUBLICAR = 300;   // ms: agrupa cambios seguidos en un solo envío
   const LATIDO_CADA = 20000;     // ms: «sigo vivo» aunque no salgan bolas
   const REINTENTO_CADA = 10000;  // ms: si falla, se reintenta el último estado
+  let limiteEntrar = 15000;   // ms: el inicio de sesión no puede quedarse colgado
   const LIMITE_ENVIO = 8000;     // ms: un envío colgado no puede dejar el espejo parado
 
   // ---------- Vista pública (función pura; se prueba en Node) ----------
   const esEntero = (n) => Number.isInteger(n);
-  const cartonPublico = (c) => (typeof c === 'number' || typeof c === 'string' ? c : null);
+  // El cartón público son solo dígitos (nunca texto libre como un nombre); vacío -> null.
+  function cartonPublico(c) {
+    if (typeof c !== 'number' && typeof c !== 'string') return null;
+    const digitos = String(c).replace(/\D/g, '');
+    if (!digitos) return null;
+    return typeof c === 'number' && String(c) === digitos ? c : digitos;
+  }
 
   function filasPublicas(filas) {
     if (!Array.isArray(filas)) return null;
@@ -174,6 +181,7 @@
           poner('no-disponible');
           return false;
         }
+        if (config.limiteEntrar > 0) limiteEntrar = config.limiteEntrar;
         cliente = lib.createClient(config.url, config.clave, {
           auth: { persistSession: true, autoRefreshToken: true, storageKey: 'cnp-bingo-espejo-auth' },
         });
@@ -205,7 +213,14 @@
     async function entrar(email, contrasena) {
       if (!cliente) return { ok: false, error: 'El espejo no está disponible en este ordenador' };
       try {
-        const r = await cliente.auth.signInWithPassword({ email: String(email || '').trim(), password: String(contrasena || '') });
+        let temporizadorEntrar;
+        const tiempo = new Promise((resolve) => { temporizadorEntrar = setTimeout(() => resolve(null), limiteEntrar); });
+        const r = await Promise.race([
+          cliente.auth.signInWithPassword({ email: String(email || '').trim(), password: String(contrasena || '') }),
+          tiempo,
+        ]);
+        clearTimeout(temporizadorEntrar);
+        if (!r) return { ok: false, error: 'Tarda demasiado: comprueba la conexión a internet y vuelve a intentarlo' };
         if (r.error) {
           const m = String(r.error.message || '').toLowerCase();
           return { ok: false, error: m.includes('invalid') ? 'Correo o contraseña incorrectos' : 'No se ha podido entrar: ' + r.error.message };

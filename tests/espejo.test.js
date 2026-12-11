@@ -179,3 +179,26 @@ test('espejo: RLS (42501) → «sin-permiso» y deja de insistir', async (t) => 
   assert.ok(vistos.includes('sin-permiso'));
   e.parar();
 });
+
+test('el cartón público son solo dígitos; vacío -> null', () => {
+  const v = (carton) => vistaPublica(sesionConGanador(), { tipo: 'comprobando', jugada: 'linea', carton, premio: null }).anuncio.carton;
+  assert.strictEqual(v(1234), 1234);
+  assert.strictEqual(v('0042'), '0042');
+  assert.strictEqual(v('Ana 12'), '12');
+  assert.strictEqual(v('Pepe'), null);
+  assert.strictEqual(v(''), null);
+  assert.strictEqual(v(-5), '5');
+  assert.strictEqual(v(null), null);
+});
+
+test('el inicio de sesión no se cuelga: a los 15 s da un mensaje en español', async () => {
+  const f = libFalsa();
+  const cliente = f.lib.createClient();
+  cliente.auth.signInWithPassword = () => new Promise(() => {});
+  const e = crearEspejo();
+  e.iniciar({ url: 'u', clave: 'k', lib: f.lib, limiteEntrar: 30 });
+  const r = await e.entrar('a@b.c', 'x');
+  e.parar();
+  assert.strictEqual(r.ok, false);
+  assert.match(r.error, /demasiado/);
+});
