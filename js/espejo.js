@@ -14,12 +14,11 @@
 
   // ---------- Vista pública (función pura; se prueba en Node) ----------
   const esEntero = (n) => Number.isInteger(n);
-  // El cartón público son solo dígitos (nunca texto libre como un nombre); vacío -> null.
+  // El cartón público es un entero de hasta 6 dígitos (nunca texto libre como un nombre); si no, null.
   function cartonPublico(c) {
     if (typeof c !== 'number' && typeof c !== 'string') return null;
-    const digitos = String(c).replace(/\D/g, '');
-    if (!digitos) return null;
-    return typeof c === 'number' && String(c) === digitos ? c : digitos;
+    if (typeof c === 'number') return Number.isInteger(c) && c >= 0 && c <= 999999 ? c : null;
+    return /^\d{1,6}$/.test(c) ? c : null;
   }
 
   function filasPublicas(filas) {

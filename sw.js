@@ -6,7 +6,13 @@ const { CACHE, ARCHIVOS } = self.CNP_PRECACHE;
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'reload' }))))
+      .then(async (c) => {
+        const pet = (a) => new Request(a, { cache: 'reload' });
+        // Lo esencial es atómico: si falta algo, la instalación falla y se sigue con la versión anterior.
+        await c.addAll(ARCHIVOS.filter((a) => !a.startsWith('assets/audio/')).map(pet));
+        // Los audios no son fatales: uno que falle no debe impedir el uso sin internet.
+        await Promise.allSettled(ARCHIVOS.filter((a) => a.startsWith('assets/audio/')).map((a) => c.add(pet(a))));
+      })
       .then(() => self.skipWaiting())
   );
 });

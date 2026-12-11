@@ -10,7 +10,12 @@
   enlace.href = 'manifest.webmanifest';
   document.head.appendChild(enlace);
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => { /* sin SW sigue funcionando */ });
+    // Solo se avisa si ya había un service worker mandando (no en la primera instalación).
+    const habiaControl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (habiaControl) window.dispatchEvent(new Event('cnp-version-nueva'));
+    });
+    navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).catch(() => { /* sin SW sigue funcionando */ });
   });
 })();
 

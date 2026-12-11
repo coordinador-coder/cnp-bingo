@@ -1,5 +1,6 @@
 {
   "name": "cnp-bingo",
   "private": true,
-  "scripts": { "test": "node --test" }
+  "scripts": { "test": "node --test",
+    "version": "node scripts/actualizar-version.js" }
 }

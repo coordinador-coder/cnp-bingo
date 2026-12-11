@@ -184,10 +184,14 @@ test('el cartón público son solo dígitos; vacío -> null', () => {
   const v = (carton) => vistaPublica(sesionConGanador(), { tipo: 'comprobando', jugada: 'linea', carton, premio: null }).anuncio.carton;
   assert.strictEqual(v(1234), 1234);
   assert.strictEqual(v('0042'), '0042');
-  assert.strictEqual(v('Ana 12'), '12');
+  assert.strictEqual(v('Ana 12'), null);
   assert.strictEqual(v('Pepe'), null);
   assert.strictEqual(v(''), null);
-  assert.strictEqual(v(-5), '5');
+  assert.strictEqual(v(-5), null);
+  assert.strictEqual(v(1.5), null);
+  assert.strictEqual(v('1234567'), null);
+  assert.strictEqual(v(1234567), null);
+  assert.strictEqual(v('123456'), '123456');
   assert.strictEqual(v(null), null);
 });
 

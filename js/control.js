@@ -1073,6 +1073,12 @@
   $('moviles-salir').addEventListener('click', async () => { await espejo.salir(); pintarMoviles(); });
   $('moviles-cerrar').addEventListener('click', () => $('dlg-moviles').close());
   $('dlg-moviles').addEventListener('close', () => { $('moviles-clave').value = ''; }); // también con Esc
+  // Versión en marcha (de precache.js) y aviso de versión nueva: nunca se recarga solo.
+  const pre = window.CNP_PRECACHE;
+  if (pre) $('m-version').textContent = 'Versión v' + pre.VERSION + ' · ' + pre.HUELLA;
+  window.addEventListener('cnp-version-nueva', () => {
+    avisar('Hay una versión nueva. Recarga cuando no haya una partida en juego.', 'atencion', 30000);
+  });
   // «Instalar en este ordenador»: solo aparece cuando el navegador lo permite (js/registro-sw.js).
   const inst = window.CNP_INSTALAR;
   if (inst) {

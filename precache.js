@@ -1,10 +1,12 @@
 // Lista ÚNICA de archivos que se guardan para usar sin internet (la leen sw.js y tests/pwa.test.js).
 // Si añades un archivo a css/, js/, vendor/ o assets/ (o una página), añádelo aquí: el test avisa si falta.
-// Al cambiar cualquier archivo publicado, sube también la versión de CACHE para que se renueve.
+// Al cambiar cualquier archivo publicado, ejecuta `npm run version` (recalcula HUELLA y sube VERSION);
+// el test falla si se te olvida, y sin subir la versión los ordenadores seguirían con la copia vieja.
 (function (g) {
   'use strict';
   g.CNP_PRECACHE = {
-    CACHE: 'cnp-bingo-v1',
+    VERSION: 3,
+    HUELLA: 'f36ca3725b99',
     ARCHIVOS: [
       'assets/audio/1.wav',
       'assets/audio/10.wav',
@@ -71,4 +73,5 @@
       'vendor/supabase.js'
     ],
   };
+  g.CNP_PRECACHE.CACHE = 'cnp-bingo-v' + g.CNP_PRECACHE.VERSION;
 })(typeof self !== 'undefined' ? self : this);

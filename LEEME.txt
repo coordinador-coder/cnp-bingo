@@ -4,3 +4,5 @@ BINGO CNP - cómo abrirlo (5 líneas)
 3. Sin internet: tras abrirla una vez con internet, o instalada, la app abre y juega sin red; solo los móviles necesitan internet.
 4. Copia USB: copia esta carpeta entera y haz doble clic en index.html (no hace falta instalar nada; el proyector se sincroniza igual).
 5. Copias de seguridad: «Descargar respaldo» las guarda en la carpeta Descargas del ordenador; la sesión también se guarda sola en el navegador.
+Actualizar: abre la página dos veces con internet antes del evento (la primera descarga la versión nueva; la segunda ya la usa). Si sale el aviso «Hay una versión nueva», recarga cuando no haya partida en juego.
+Para ver qué versión tienes: «Más opciones», abajo del todo («Versión vN · código»).

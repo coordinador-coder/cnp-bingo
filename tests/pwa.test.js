@@ -21,7 +21,9 @@ test('cada archivo de la lista de precarga existe', () => {
   assert.ok(ARCHIVOS.length > 0);
   for (const a of ARCHIVOS) {
     assert.ok(!a.startsWith('/') && !a.startsWith('http'), 'ruta relativa: ' + a);
-    assert.ok(fs.existsSync(path.join(RAIZ, a)), 'no existe: ' + a);
+    const dir = path.dirname(path.join(RAIZ, a));
+    // Exacto en mayúsculas/minúsculas: GitHub Pages distingue y Windows no.
+    assert.ok(fs.existsSync(dir) && fs.readdirSync(dir).includes(path.basename(a)), 'no existe (o mayúsculas distintas): ' + a);
   }
   assert.strictEqual(new Set(ARCHIVOS).size, ARCHIVOS.length, 'hay archivos repetidos');
 });
@@ -54,4 +56,18 @@ test('las páginas cargan registro-sw.js', () => {
 test('el manifiesto se enlaza solo por http(s) desde registro-sw.js', () => {
   const js = fs.readFileSync(path.join(RAIZ, 'js/registro-sw.js'), 'utf8');
   assert.ok(js.includes("'manifest.webmanifest'") && js.includes('https?'));
+});
+
+test('la huella de precache.js coincide con el contenido de los archivos', () => {
+  const { calcular } = require('../scripts/huella.js');
+  const real = calcular(ARCHIVOS);
+  assert.strictEqual(real, sandbox.CNP_PRECACHE.HUELLA,
+    'Has cambiado archivos de la app sin actualizar la versión. Ejecuta `npm run version` y vuelve a probar.');
+  assert.ok(Number.isInteger(sandbox.CNP_PRECACHE.VERSION));
+  assert.strictEqual(CACHE, 'cnp-bingo-v' + sandbox.CNP_PRECACHE.VERSION);
+});
+
+test('el service worker registra con updateViaCache none y los audios no son fatales', () => {
+  assert.ok(fs.readFileSync(path.join(RAIZ, 'js/registro-sw.js'), 'utf8').includes("updateViaCache: 'none'"));
+  assert.ok(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8').includes('Promise.allSettled'));
 });
