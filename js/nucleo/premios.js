@@ -71,7 +71,11 @@
       const premio = s.premios.find((x) => x.id === g.premioId);
       if (!premio) return { error: 'Premio desconocido' };
       const nulo = (v) => (v == null ? null : v);
-      const texto = (v) => (v == null || (typeof v === 'string' && !v.trim()) ? null : v);
+      const texto = (v) => {
+        if (v == null) return null;
+        if (typeof v !== 'string') return v;
+        return v.trim() || null;
+      };
       const ganador = {
         jugada: g.jugada, carton: nulo(g.carton), nombre: nulo(g.nombre), premioId: premio.id,
         codigoVale: texto(g.codigoVale), extra: nulo(g.extra), t: Number.isFinite(g.t) ? g.t : a.t,

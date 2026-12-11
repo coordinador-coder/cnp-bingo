@@ -60,3 +60,12 @@ test('nombreRespaldo usa hora local con ceros', () => {
   assert.strictEqual(nombreRespaldo({}, new Date(2026, 11, 5, 9, 7).getTime()), 'bingo-2026-12-05-0907.json');
   assert.strictEqual(nombreRespaldo({}, new Date(2026, 0, 31, 23, 59).getTime()), 'bingo-2026-01-31-2359.json');
 });
+
+test('aCSV neutraliza campos de texto que empiezan por = + - @', () => {
+  let s = crearSesion({ modo: 'real', ahora: 1 });
+  s = aplicar(s, { tipo: 'NUEVA_PARTIDA', t: 1 }).sesion;
+  s = aplicar(s, { tipo: 'ENTREGAR_PREMIO', t: 5, ganador: { jugada: 'linea', carton: 4, nombre: '=HYPERLINK("x")', premioId: 'vino', extra: '@a', t: 5 } }).sesion;
+  const csv = aCSV(s);
+  assert.ok(csv.includes('"\'=HYPERLINK(""x"")"'));
+  assert.ok(csv.includes(";'@a;"));
+});

@@ -17,7 +17,9 @@
   }
 
   function campo(v) {
-    const s = v == null ? '' : String(v);
+    let s = v == null ? '' : String(v);
+    // Evita inyección de fórmulas en Excel en campos de texto.
+    if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = "'" + s;
     return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
 

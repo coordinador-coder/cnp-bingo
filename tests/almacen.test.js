@@ -123,7 +123,7 @@ test('archivarYEmpezar sin BORRAR lanza y no toca nada', () => {
   assert.deepStrictEqual(a.cargar(), s);
 });
 
-test('archivarYEmpezar con BORRAR deja la sesión en instantáneas y limpia la actual', () => {
+test('archivarYEmpezar con BORRAR archiva, limpia la actual y no resucita', () => {
   const st = falso();
   const a = crearAlmacen(st);
   const s = sesionCon(2);
@@ -131,7 +131,18 @@ test('archivarYEmpezar con BORRAR deja la sesión en instantáneas y limpia la a
   const arch = a.archivarYEmpezar('BORRAR');
   assert.deepStrictEqual(arch.sesion, s);
   assert.strictEqual(st.getItem('cnp-bingo-actual'), null);
-  assert.deepStrictEqual(a.instantaneas().map((x) => x.sesion), [s]);
+  assert.strictEqual(a.cargar(), null);
+  assert.deepStrictEqual(a.archivadas().map((x) => x.sesion), [s]);
+  assert.deepStrictEqual(a.instantaneas(), []);
+});
+
+test('lo archivado sobrevive a más de 20 guardados de la sesión nueva', () => {
+  const a = crearAlmacen(falso());
+  const vieja = sesionCon(2);
+  a.guardar(vieja);
+  a.archivarYEmpezar('BORRAR');
+  for (let i = 0; i < 30; i++) a.guardar({ ...sesionCon(1), id: 'nueva-' + i });
+  assert.deepStrictEqual(a.archivadas().map((x) => x.sesion), [vieja]);
 });
 
 test('archivarYEmpezar sin sesión actual no falla', () => {
@@ -144,10 +155,25 @@ test('si el archivo no se puede escribir, la sesión actual no se borra', () => 
   const a = crearAlmacen(st);
   const s = sesionCon(2);
   a.guardar(s);
-  // La actual va por delante del histórico (p. ej. falló su instantánea) y luego el almacén se llena.
-  const mas = sesionCon(3);
-  st.setItem('cnp-bingo-actual', JSON.stringify(mas));
   st.setItem = () => { throw new Error('lleno'); };
   assert.strictEqual(a.archivarYEmpezar('BORRAR'), null);
-  assert.deepStrictEqual(a.cargar(), mas);
+  assert.deepStrictEqual(a.cargar(), s);
+});
+
+test('un guardar fallido deja intacta la sesión actual anterior', () => {
+  const st = falso();
+  const a = crearAlmacen(st);
+  const s = sesionCon(2);
+  a.guardar(s);
+  const original = st.setItem;
+  st.setItem = (k, v) => { if (k === 'cnp-bingo-actual') throw new Error('x'); return original(k, v); };
+  assert.strictEqual(a.guardar(sesionCon(3)).ok, false);
+  assert.deepStrictEqual(a.cargar(), s);
+});
+
+test('registro con elemento nulo no hace lanzar a guardar', () => {
+  const a = crearAlmacen(falso());
+  const s = sesionCon(1);
+  s.registro.push(null);
+  assert.doesNotThrow(() => a.guardar(s));
 });

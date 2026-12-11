@@ -185,6 +185,8 @@ test('codigoVale vacío o solo espacios cuenta como null (se asigna automático)
   assert.strictEqual(partidaActual(r.sesion).ganadores[0].codigoVale, 'BN26-01');
   r = entregar(r.sesion, 'vale-cena', { codigoVale: '   ' });
   assert.strictEqual(partidaActual(r.sesion).ganadores[1].codigoVale, 'BN26-02');
+  r = entregar(r.sesion, 'vale-cena', { codigoVale: '  X-9 ' });
+  assert.strictEqual(partidaActual(r.sesion).ganadores[2].codigoVale, 'X-9');
 });
 
 test('aviso conserva la mayúscula original del nombre del premio', () => {
@@ -194,7 +196,6 @@ test('aviso conserva la mayúscula original del nombre del premio', () => {
 
 test('ENTREGAR_PREMIO funciona en una partida recién cerrada', () => {
   let s = conPartida();
-  s = aplicar(s, { tipo: 'CERRAR_COMPROBACION', t: 1100, siguiente: 'cerrar' }).sesion; // sin comprobación: error, no cierra
   s = aplicar(s, { tipo: 'NUEVA_PARTIDA', t: 1200 }).sesion; // cierra la 1 y abre la 2 (vacía)
   s = aplicar(s, { tipo: 'ABRIR_COMPROBACION', t: 1300, jugada: 'linea' }).sesion;
   s = aplicar(s, { tipo: 'CERRAR_COMPROBACION', t: 1400, siguiente: 'cerrar' }).sesion;

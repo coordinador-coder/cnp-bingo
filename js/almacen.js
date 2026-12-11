@@ -3,6 +3,7 @@
 
   const CLAVE_ACTUAL = 'cnp-bingo-actual';
   const CLAVE_HIST = 'cnp-bingo-hist';
+  const CLAVE_ARCHIVO = 'cnp-bingo-archivo';
   const MAX_INSTANTANEAS = 20;
   const ERROR_GUARDADO = 'No se puede guardar en el navegador';
 
@@ -12,7 +13,8 @@
   // Hora de la instantánea: la del último registro de la sesión o, si no hay, Date.now().
   function horaInstantanea(sesion) {
     const r = sesion.registro;
-    const t = r.length ? r[r.length - 1].t : null;
+    const ult = r.length ? r[r.length - 1] : null;
+    const t = ult && typeof ult === 'object' ? ult.t : null;
     return Number.isFinite(t) ? t : Date.now();
   }
 
@@ -40,6 +42,7 @@
     // Escribe el histórico; si no cabe, descarta las más antiguas y reintenta.
     function escribirHist(lista) {
       let l = lista.slice(-MAX_INSTANTANEAS);
+      if (!l.length) return escribir(CLAVE_HIST, '[]');
       while (l.length) {
         if (escribir(CLAVE_HIST, JSON.stringify(l))) return true;
         l = l.slice(1);
@@ -72,8 +75,19 @@
       }
     }
 
+    // Sesiones archivadas con BORRAR (clave aparte: nunca las desaloja el anillo ni la cuota).
+    function leerArchivo() {
+      const arr = parsear(leer(CLAVE_ARCHIVO));
+      if (!Array.isArray(arr)) return [];
+      return arr.filter((x) => x && typeof x === 'object' && esSesion(x.sesion) && Number.isFinite(x.t));
+    }
+
+    // Si la clave actual no existe (p. ej. tras archivar) devuelve null. Solo si existe pero está
+    // corrupta o no es una sesión, recupera la instantánea válida más reciente del anillo.
     function cargar() {
-      const actual = parsear(leer(CLAVE_ACTUAL));
+      const crudo = leer(CLAVE_ACTUAL);
+      if (crudo === null || crudo === undefined) return null;
+      const actual = parsear(crudo);
       if (esSesion(actual)) return actual;
       const hist = leerHist();
       return hist.length ? hist[hist.length - 1].sesion : null;
@@ -83,30 +97,35 @@
       return leerHist();
     }
 
-    // Archiva la sesión actual en el histórico y borra la clave actual. NO crea la sesión nueva
-    // (eso lo hace quien llama con crearSesion). Devuelve la instantánea archivada, o null si no
-    // había sesión o si no se pudo archivar (en ese caso la sesión actual NO se borra).
+    function archivadas() {
+      return leerArchivo();
+    }
+
+    // Archiva la sesión actual en `cnp-bingo-archivo`, quita sus instantáneas del anillo y borra la
+    // clave actual. NO crea la sesión nueva. Devuelve {t, sesion} archivado, o null si no había sesión
+    // o no se pudo archivar (en ese caso la sesión actual NO se borra).
     function archivarYEmpezar(confirmacion) {
       if (confirmacion !== 'BORRAR') throw new Error("Escribe 'BORRAR' para confirmar");
       const sesion = cargar();
-      if (!sesion) { try { storage.removeItem(CLAVE_ACTUAL); } catch (e) { /* nada */ } return null; }
-      const hist = leerHist();
+      if (!sesion) { return null; }
+      const archivo = leerArchivo();
       const texto = JSON.stringify(sesion);
-      let snap = hist[hist.length - 1];
-      if (!snap || JSON.stringify(snap.sesion) !== texto) {
+      let snap = archivo.find((x) => JSON.stringify(x.sesion) === texto);
+      if (!snap) {
         snap = { t: horaInstantanea(sesion), sesion: JSON.parse(texto) };
-        hist.push(snap);
-        const l = hist.slice(-MAX_INSTANTANEAS);
-        // La instantánea nueva debe quedar escrita antes de borrar nada.
-        if (!escribir(CLAVE_HIST, JSON.stringify(l))) {
-          if (!escribirHist([snap])) return null;
-        }
+        archivo.push(snap);
+        if (!escribir(CLAVE_ARCHIVO, JSON.stringify(archivo))) return null;
       }
-      try { storage.removeItem(CLAVE_ACTUAL); } catch (e) { return snap; }
+      // Ya a salvo en el archivo: las instantáneas rodantes de esta sesión sobran.
+      if (sesion.id !== undefined) {
+        const resto = leerHist().filter((x) => x.sesion.id !== sesion.id);
+        escribirHist(resto);
+      }
+      try { storage.removeItem(CLAVE_ACTUAL); } catch (e) { /* nada */ }
       return snap;
     }
 
-    return { guardar, cargar, instantaneas, archivarYEmpezar };
+    return { guardar, cargar, instantaneas, archivadas, archivarYEmpezar };
   }
 
   const api = { crearAlmacen };
