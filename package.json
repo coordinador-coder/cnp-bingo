@@ -1,0 +1,5 @@
+{
+  "name": "cnp-bingo",
+  "private": true,
+  "scripts": { "test": "node --test tests/" }
+}
