@@ -5,8 +5,8 @@
 (function (g) {
   'use strict';
   g.CNP_PRECACHE = {
-    VERSION: 3,
-    HUELLA: 'f36ca3725b99',
+    VERSION: 6,
+    HUELLA: '246c1afef19d',
     ARCHIVOS: [
       'assets/audio/1.wav',
       'assets/audio/10.wav',
@@ -50,6 +50,7 @@
       'css/publico.css',
       'index.html',
       'js/almacen.js',
+      'js/camara.js',
       'js/canal.js',
       'js/control.js',
       'js/espejo.js',
@@ -70,7 +71,11 @@
       'qr.html',
       'vendor/LICENCIAS.txt',
       'vendor/qrcode.js',
-      'vendor/supabase.js'
+      'vendor/supabase.js',
+      'vendor/tesseract/eng.traineddata.gz',
+      'vendor/tesseract/tesseract-core-simd-lstm.wasm.js',
+      'vendor/tesseract/tesseract.min.js',
+      'vendor/tesseract/worker.min.js'
     ],
   };
   g.CNP_PRECACHE.CACHE = 'cnp-bingo-v' + g.CNP_PRECACHE.VERSION;

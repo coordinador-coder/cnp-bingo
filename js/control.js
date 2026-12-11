@@ -53,6 +53,8 @@
   const voz = B.voz || { cantar() {}, alternar() { return false; }, activo: () => false, parar() {},
     dictar() { return null; }, detener() {}, terminar() {}, motivoNoDisponible: () => 'api', dictadoDisponible: () => false, hayApi: () => false };
   // Espejo en el móvil (Supabase). Si no ha cargado, el juego sigue igual: «Móviles: no disponible».
+  // Cámara (experimental, apagada por defecto). Si no ha cargado, no aparece y todo sigue con el teclado.
+  const camara = B.camara || { hayApi: () => false, activa: () => false, alternar: () => false, abrir() {}, parar() {} };
   const espejo = B.espejo || { iniciar() { return false; }, publicar() {}, estado: () => 'no-disponible',
     alCambiarEstado() {}, entrar: async () => ({ ok: false, error: 'El espejo no está disponible en este ordenador' }), salir: async () => {} };
   const CONFIG = window.CNP_CONFIG || {};
@@ -591,6 +593,7 @@
         else mostrarComprobacion();
       } else {
         voz.detener();
+        camara.parar();
         compMensaje = null;
         pasoMostrado = null;
       }
@@ -670,6 +673,46 @@
     return h('div', { class: 'voz-caja' }, btn, nota);
   }
 
+  // 📷 (una por comprobación, no por campo): lee el cartón con la webcam y rellena los campos; los chips y la
+  // validación son los de siempre y el operador confirma. Si no se lee: «No se ha podido leer. Escríbelo».
+  function botonCamara(jugada, inputs, salidas) {
+    if (!camara.activa() || !camara.hayApi()) return h('div');
+    const nota = h('span', { class: 'cam-nota', role: 'status' });
+    const btn = h('button', { class: 'btn-mic btn-cam', type: 'button', text: '📷', title: 'Leer el cartón con la cámara (experimental)',
+      'aria-label': 'Leer el cartón con la cámara' });
+    btn.addEventListener('click', () => {
+      nota.textContent = '';
+      nota.className = 'cam-nota';
+      camara.abrir({
+        alLeer: (filas) => {
+          let elegidas = filas;
+          let texto = '📷 Leído con la cámara: comprueba que coincide con el cartón.';
+          if (inputs.length === 1) {
+            // Línea: se pone la fila del cartón con más números salidos (normalmente la que ha cantado).
+            const salidosEn = (f) => f.filter((n) => salidas.has(n)).length;
+            let mejor = 0;
+            filas.forEach((f, i) => { if (salidosEn(f) > salidosEn(filas[mejor])) mejor = i; });
+            elegidas = [filas[mejor]];
+            texto = '📷 Leído con la cámara (fila ' + (mejor + 1) + ' del cartón): comprueba que es la de la línea.';
+          }
+          elegidas.forEach((f, i) => {
+            if (!inputs[i]) return;
+            inputs[i].value = f.join(' ');
+            inputs[i].dispatchEvent(new Event('input', { bubbles: true }));
+          });
+          nota.textContent = texto;
+          nota.className = 'cam-nota bien';
+          if (inputs[0]) inputs[0].focus();
+        },
+        alFallo: (msg) => {
+          nota.textContent = msg;
+          nota.className = 'cam-nota mal';
+        },
+      });
+    });
+    return h('div', { class: 'cam-caja' }, btn, nota);
+  }
+
   function pasoEntrada(jugada) {
     const nFilas = jugada === 'bingo' ? 3 : 1;
     const salidas = B.bolasSalidas(partida());
@@ -681,8 +724,8 @@
 
     const rejilla = h('div', { class: 'comp-rejilla' });
     const inpCarton = h('input', { id: 'c-carton', inputmode: 'numeric', autocomplete: 'off', placeholder: 'p. ej. 1127', 'data-foco': true });
-    rejilla.append(h('label', { class: 'campo' }, 'N.º de cartón', inpCarton), h('div'));
     const inputs = [];
+    rejilla.append(h('label', { class: 'campo' }, 'N.º de cartón', inpCarton), botonCamara(jugada, inputs, salidas));
     const salidasFila = [];
     for (let i = 0; i < nFilas; i++) {
       const inp = h('input', { autocomplete: 'off', spellcheck: 'false', placeholder: '12 25 49 71 81', 'data-fila': i });
@@ -994,6 +1037,8 @@
     $('m-sonido').textContent = sonido.activo() ? '🔔 Sonido de bola: activado' : '🔕 Sonido de bola: apagado';
     $('m-nieve').textContent = textoNieve();
     $('m-voz').textContent = textoVoz();
+    $('m-camara').hidden = !camara.hayApi();
+    $('m-camara').textContent = textoCamara();
     $('dlg-menu').showModal();
   }
   const delMenu = (fn) => () => { $('dlg-menu').close(); fn(); };
@@ -1012,6 +1057,14 @@
     try { localStorage.setItem(CLAVE_NIEVE, hayNieve() ? '0' : '1'); } catch (e) { avisar('Este navegador no deja guardar la opción', 'error'); }
     $('m-nieve').textContent = textoNieve();
     enviar();
+  });
+  const textoCamara = () => (camara.activa() ? '📷 Cámara (experimental): activada' : '📷 Cámara (experimental): apagada');
+  $('m-camara').addEventListener('click', () => {
+    camara.alternar();
+    $('m-camara').textContent = textoCamara();
+    if (sesion && sesion.comprobacion && comp && comp.paso === 'entrada') {
+      avisar('El botón 📷 aparece en la próxima comprobación', 'atencion', 4000);
+    }
   });
   const textoVoz = () => (voz.activo() ? '🗣️ Voz que canta: activada' : '🗣️ Voz que canta: apagada');
   $('m-voz').addEventListener('click', () => { voz.alternar(); $('m-voz').textContent = textoVoz(); });

@@ -5,7 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const RAIZ = path.join(__dirname, '..');
-const BINARIOS = /\.(png|wav|ico|jpg|jpeg|gif|woff2?)$/i;
+const BINARIOS = /\.(png|wav|ico|jpg|jpeg|gif|woff2?|gz|wasm)$/i;
 
 function leerPrecache() {
   const g = {};

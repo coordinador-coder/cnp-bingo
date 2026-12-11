@@ -71,3 +71,16 @@ test('el service worker registra con updateViaCache none y los audios no son fat
   assert.ok(fs.readFileSync(path.join(RAIZ, 'js/registro-sw.js'), 'utf8').includes("updateViaCache: 'none'"));
   assert.ok(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8').includes('Promise.allSettled'));
 });
+
+test('el lector de la cámara (vendor/tesseract/) se precarga sin ser fatal y la app no lo carga al arrancar', () => {
+  const sw = fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8');
+  assert.ok(/NO_FATALES = \[[^\]]*'vendor\/tesseract\/'/.test(sw), 'vendor/tesseract/ debe ser no fatal en sw.js');
+  assert.ok(ARCHIVOS.some((a) => a.startsWith('vendor/tesseract/')));
+  for (const p of ['index.html', 'publico.html', 'movil.html', 'qr.html']) {
+    assert.ok(!fs.readFileSync(path.join(RAIZ, p), 'utf8').includes('tesseract'), p + ' no debe cargar Tesseract al arrancar');
+  }
+  // Sin CDN: el lector se carga de vendor/tesseract/ con rutas locales.
+  const cam = fs.readFileSync(path.join(RAIZ, 'js/camara.js'), 'utf8');
+  assert.ok(!/https?:\/\//.test(cam.replace(/\/\/.*$/gm, '')), 'camara.js no debe usar URLs externas');
+  assert.ok(cam.includes("'vendor/tesseract/'"));
+});

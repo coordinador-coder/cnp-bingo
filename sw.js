@@ -2,6 +2,7 @@
 // La lista de archivos y la versión están en precache.js (un solo sitio).
 importScripts('precache.js');
 const { CACHE, ARCHIVOS } = self.CNP_PRECACHE;
+const NO_FATALES = ['assets/audio/', 'vendor/tesseract/'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -9,9 +10,10 @@ self.addEventListener('install', (e) => {
       .then(async (c) => {
         const pet = (a) => new Request(a, { cache: 'reload' });
         // Lo esencial es atómico: si falta algo, la instalación falla y se sigue con la versión anterior.
-        await c.addAll(ARCHIVOS.filter((a) => !a.startsWith('assets/audio/')).map(pet));
-        // Los audios no son fatales: uno que falle no debe impedir el uso sin internet.
-        await Promise.allSettled(ARCHIVOS.filter((a) => a.startsWith('assets/audio/')).map((a) => c.add(pet(a))));
+        await c.addAll(ARCHIVOS.filter((a) => !NO_FATALES.some((p) => a.startsWith(p))).map(pet));
+        // Los audios y el lector de la cámara (experimental, ~7 MB) no son fatales: uno que falle no debe
+        // impedir el uso sin internet.
+        await Promise.allSettled(ARCHIVOS.filter((a) => NO_FATALES.some((p) => a.startsWith(p))).map((a) => c.add(pet(a))));
       })
       .then(() => self.skipWaiting())
   );
