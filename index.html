@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo CNP — Control</title>
+<link rel="stylesheet" href="css/comun.css">
+<link rel="stylesheet" href="css/control.css">
+</head>
+<body>
+  <header id="cabecera">
+    <div class="marca"><span class="copo" aria-hidden="true">❄</span>
+      <span><b>Club Natación Pamplona</b><br><small>Bingo de Navidad</small></span></div>
+    <div id="modo" class="modo"></div>
+    <div id="info-partida" class="info-partida"></div>
+    <div id="estado-guardado" class="estado-guardado"></div>
+    <button id="btn-proyector" class="btn-cab" type="button">📽️ Abrir pantalla del proyector</button>
+    <button id="btn-menu" class="btn-cab" type="button">☰ Más opciones</button>
+  </header>
+  <div class="guirnalda" aria-hidden="true"></div>
+
+  <div id="aviso-guardado" class="banner-rojo" role="alert" hidden>
+    <span id="aviso-guardado-texto"></span>
+    <button id="btn-respaldo-banner" type="button">⬇ Descargar respaldo</button>
+  </div>
+
+  <main id="principal">
+    <section id="col-bola" aria-label="Bola actual">
+      <div class="etiqueta">Última bola</div>
+      <div id="bola" class="bola"><span id="bola-num">–</span></div>
+      <div id="contador" class="contador"></div>
+      <div id="anteriores" class="anteriores" aria-label="Bolas anteriores"></div>
+      <button id="btn-sacar" class="btn-sacar" type="button">SACAR BOLA<small id="sacar-ayuda">barra espaciadora</small></button>
+      <button id="btn-nueva" class="btn-nueva" type="button" hidden></button>
+    </section>
+
+    <section id="col-tablero" aria-label="Tablero">
+      <div id="tablero" class="tablero"></div>
+    </section>
+
+    <section id="col-jugadas" aria-label="Jugadas y premios">
+      <button id="btn-linea" class="btn-jugada linea" type="button">LÍNEA<small>tecla L</small></button>
+      <button id="btn-bingo" class="btn-jugada bingo" type="button">BINGO<small>tecla B</small></button>
+      <div class="panel-premios">
+        <h2>Premios <small>(quedan)</small></h2>
+        <ul id="lista-premios"></ul>
+        <button id="btn-premios" class="btn-sec" type="button">✏️ Editar premios</button>
+        <button id="btn-premios-dia" class="btn-sec" type="button" aria-pressed="false">🎁 Mostrar premios del día</button>
+      </div>
+    </section>
+  </main>
+
+  <footer id="registro" aria-label="Registro">
+    <h2>Registro</h2>
+    <ol id="lista-registro"></ol>
+  </footer>
+
+  <div id="avisos" class="avisos" aria-live="polite"></div>
+
+  <!-- Elegir modo al empezar -->
+  <dialog id="dlg-modo" class="dlg">
+    <h2 tabindex="-1" autofocus>¿Qué vamos a hacer?</h2>
+    <p>No hay ninguna sesión guardada en este ordenador.</p>
+    <div class="fila-botones grande">
+      <button id="modo-real" class="btn-grande azul" type="button">🎄 Bingo de verdad<small>el del 26/12</small></button>
+      <button id="modo-ensayo" class="btn-grande naranja" type="button">🧪 Ensayo<small>para probar, no cuenta</small></button>
+    </div>
+  </dialog>
+
+  <!-- Confirmación escribiendo una palabra -->
+  <dialog id="dlg-palabra" class="dlg">
+    <div>
+      <h2 id="palabra-titulo"></h2>
+      <p id="palabra-texto"></p>
+      <label class="campo">Para confirmar, escribe <b id="palabra-objetivo"></b>:
+        <input id="palabra-input" autocomplete="off" spellcheck="false"></label>
+      <div class="fila-botones">
+        <button id="palabra-cancelar" class="btn-sec" type="button">Cancelar</button>
+        <button id="palabra-ok" class="btn-grande rojo" type="button" disabled></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Comprobación de línea / bingo -->
+  <dialog id="dlg-comp" class="dlg dlg-comp"><div id="comp-contenido"></div></dialog>
+
+  <!-- Editar premios -->
+  <dialog id="dlg-premios" class="dlg dlg-premios">
+    <h2>Lista de premios</h2>
+    <p class="nota">Se puede cambiar en cualquier momento. «Quedan» avisa, pero nunca impide entregar un premio.</p>
+    <div class="tabla-premios-caja">
+      <table class="tabla-premios">
+        <thead><tr><th>Premio</th><th>Cantidad</th><th>Entregados</th><th>Solo +18</th><th>Es vale cena</th><th></th></tr></thead>
+        <tbody id="premios-filas"></tbody>
+      </table>
+    </div>
+    <button id="premios-anadir" class="btn-sec" type="button">+ Añadir premio</button>
+    <p id="premios-error" class="error" role="alert"></p>
+    <div class="fila-botones">
+      <button id="premios-cancelar" class="btn-sec" type="button">Cancelar</button>
+      <button id="premios-guardar" class="btn-grande azul" type="button">Guardar premios</button>
+    </div>
+  </dialog>
+
+  <!-- Más opciones -->
+  <dialog id="dlg-menu" class="dlg dlg-menu">
+    <h2>Más opciones</h2>
+    <div class="menu-rejilla">
+      <button id="m-nueva" type="button">🆕 Nueva partida</button>
+      <button id="m-deshacer" type="button">↩️ Deshacer última bola</button>
+      <button id="m-respaldo" type="button">💾 Descargar respaldo (JSON)</button>
+      <button id="m-csv" type="button">📊 Exportar Excel (CSV)</button>
+      <button id="m-imprimir" type="button">🖨️ Imprimir informe</button>
+      <button id="m-sonido" type="button"></button>
+      <button id="m-borrar" class="peligro" type="button">🗑️ Borrar sesión / empezar de cero</button>
+    </div>
+    <div class="fila-botones"><button id="m-cerrar" class="btn-sec" type="button" autofocus>Cerrar</button></div>
+  </dialog>
+
+  <pre id="impresion" class="impresion"></pre>
+
+  <script src="js/nucleo/sesion.js"></script>
+  <script src="js/nucleo/premios.js"></script>
+  <script src="js/nucleo/validacion.js"></script>
+  <script src="js/nucleo/exportar.js"></script>
+  <script src="js/almacen.js"></script>
+  <script src="js/canal.js"></script>
+  <script src="js/sonido.js"></script>
+  <script src="js/control.js"></script>
+</body>
+</html>

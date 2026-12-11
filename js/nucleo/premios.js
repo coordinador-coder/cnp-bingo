@@ -103,4 +103,18 @@
   // Registrar los manejadores en el reductor (carga perezosa para Node y navegador).
   const sesion = typeof module !== 'undefined' ? require('./sesion.js') : window.Bingo;
   if (sesion && sesion.manejadores) Object.assign(sesion.manejadores, manejadores);
+  else if (typeof window !== 'undefined') {
+    // En el navegador sesion.js debe cargarse antes: sin él no se podrían entregar premios.
+    const msg = 'Error de carga: premios.js necesita sesion.js antes. No se podrán entregar premios.';
+    console.error(msg);
+    const mostrar = () => {
+      const d = document.createElement('div');
+      d.textContent = msg;
+      d.setAttribute('role', 'alert');
+      d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#b71c1c;color:#fff;'
+        + 'font:bold 20px sans-serif;padding:14px;text-align:center';
+      document.body.appendChild(d);
+    };
+    if (document.body) mostrar(); else document.addEventListener('DOMContentLoaded', mostrar);
+  }
 })();

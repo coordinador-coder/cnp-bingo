@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Bingo CNP — Público</title>
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-items: center; background: #0b3d91; color: #fff;
+         font: bold 4vw system-ui, sans-serif; text-align: center; }
+  small { display: block; font-size: 2vw; font-weight: normal; opacity: .8; margin-top: 1em; }
+</style>
+</head>
+<body>
+  <div>Pantalla de público (pendiente)<small id="ultima">Esperando a la pantalla de control…</small></div>
+  <script src="js/canal.js"></script>
+  <script>
+    // Marcador de posición hasta la Tarea 6: solo muestra la última bola recibida.
+    window.Bingo.alRecibir(function (m) {
+      if (m.tipo !== 'estado' || !m.sesion) return;
+      var p = m.sesion.partidas[m.sesion.partidas.length - 1];
+      var b = p && p.bolas.length ? p.bolas[p.bolas.length - 1].n : '–';
+      document.getElementById('ultima').textContent = 'Conectada · última bola: ' + b;
+    });
+    window.Bingo.pedirEstado();
+  </script>
+</body>
+</html>
