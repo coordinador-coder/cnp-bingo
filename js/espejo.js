@@ -88,6 +88,7 @@
     let estado = 'no-disponible';
     let haySesionAuth = false;
     let ultimo = { sesion: null, anuncio: null };
+    let ultimaVista = null;      // vista pública serializada de la última publicación pedida
     let cambio = true;           // hay algo sin publicar (o falló el último envío)
     let enVuelo = false;
     let ultimoOk = 0;
@@ -202,6 +203,10 @@
     function publicar(sesion, anuncio) {
       try {
         ultimo = { sesion, anuncio };
+        // Solo se publica si la vista pública ha cambiado (el latido de 20 s sigue aparte).
+        const ser = JSON.stringify(vistaPublica(sesion, anuncio));
+        if (ser === ultimaVista && !cambio) return;
+        ultimaVista = ser;
         cambio = true;
         // Sin conexión no se insiste en cada bola: ya lo reintenta vigilar() cada 10 s.
         if (haySesionAuth && estado !== 'sin-permiso' && estado !== 'sin-conexion') programar();

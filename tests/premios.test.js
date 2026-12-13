@@ -204,3 +204,12 @@ test('ENTREGAR_PREMIO funciona en una partida recién cerrada', () => {
   assert.strictEqual(r.error, null);
   assert.strictEqual(partidaActual(r.sesion).ganadores.length, 1);
 });
+
+test('un código de vale escrito a mano que ya se entregó da aviso (sin bloquear)', () => {
+  let s = conPartida();
+  s = entregar(s, 'vale-cena', { codigoVale: 'BN26-07' }).sesion;
+  const r = entregar(s, 'vale-cena', { codigoVale: 'BN26-07' });
+  assert.strictEqual(r.error, null);
+  assert.ok(r.aviso.includes('Ese código de vale ya se entregó: BN26-07'));
+  assert.strictEqual(partidaActual(r.sesion).ganadores.length, 2);
+});

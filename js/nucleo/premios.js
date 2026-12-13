@@ -81,6 +81,9 @@
         codigoVale: texto(g.codigoVale), extra: nulo(g.extra), t: Number.isFinite(g.t) ? g.t : a.t,
       };
       const avisos = [];
+      if (ganador.codigoVale !== null && s.partidas.some((q) => q.ganadores.some((x) => x.codigoVale === ganador.codigoVale))) {
+        avisos.push('Ese código de vale ya se entregó: ' + ganador.codigoVale);
+      }
       if (premio.esVale && ganador.codigoVale === null) {
         ganador.codigoVale = siguienteCodigoVale(s);
         if (ganador.codigoVale === null) avisos.push('No quedan códigos de vale');

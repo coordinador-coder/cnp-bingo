@@ -58,7 +58,7 @@
       if (s.comprobacion) return { error: 'Hay una comprobación abierta' };
       if (p.bolas.length >= TOTAL_BOLAS) return { error: 'Ya han salido las 90 bolas' };
       const ultima = p.bolas[p.bolas.length - 1];
-      if (ultima && a.t - ultima.t < INTERVALO_MIN_BOLA) {
+      if (ultima && a.t >= ultima.t && a.t - ultima.t < INTERVALO_MIN_BOLA) {
         return { error: 'Espera un momento antes de sacar otra bola' };
       }
       const salidas = bolasSalidas(p);

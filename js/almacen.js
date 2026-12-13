@@ -128,7 +128,15 @@
     return { guardar, cargar, instantaneas, archivadas, archivarYEmpezar };
   }
 
-  const api = { crearAlmacen };
+  // ¿Este evento «storage» indica que OTRA ventana ha cambiado la sesión guardada?
+  // (key null = el navegador vació todo el almacenamiento).
+  function esCambioAjeno(ev, storage) {
+    if (!ev || typeof ev !== 'object') return false;
+    if (storage && ev.storageArea && ev.storageArea !== storage) return false;
+    return ev.key === CLAVE_ACTUAL || ev.key === null;
+  }
+
+  const api = { crearAlmacen, esCambioAjeno };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') window.Bingo = Object.assign(window.Bingo || {}, api);
 })();

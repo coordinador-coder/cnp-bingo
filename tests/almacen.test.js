@@ -177,3 +177,13 @@ test('registro con elemento nulo no hace lanzar a guardar', () => {
   s.registro.push(null);
   assert.doesNotThrow(() => a.guardar(s));
 });
+
+test('esCambioAjeno detecta cambios de la sesión hechos por otra ventana', () => {
+  const { esCambioAjeno } = require('../js/almacen.js');
+  const area = {};
+  assert.strictEqual(esCambioAjeno({ key: 'cnp-bingo-actual', storageArea: area }, area), true);
+  assert.strictEqual(esCambioAjeno({ key: null, storageArea: area }, area), true);
+  assert.strictEqual(esCambioAjeno({ key: 'otra-cosa', storageArea: area }, area), false);
+  assert.strictEqual(esCambioAjeno({ key: 'cnp-bingo-actual', storageArea: {} }, area), false);
+  assert.strictEqual(esCambioAjeno(null, area), false);
+});

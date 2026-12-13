@@ -74,8 +74,14 @@
 
   function validarBingo(filas, salidas) {
     const resultados = filas.map((f) => validarFila(f, salidas));
-    const valido = filas.length === 3 && resultados.every((r) => r.valida);
-    return { filas: resultados, valido };
+    const vistos = new Set();
+    const repetidos = [];
+    filas.forEach((f) => (f || []).forEach((n) => {
+      if (vistos.has(n)) { if (!repetidos.includes(n)) repetidos.push(n); } else vistos.add(n);
+    }));
+    const mensajes = repetidos.map((n) => 'Número repetido en otra fila: ' + n);
+    const valido = filas.length === 3 && resultados.every((r) => r.valida) && repetidos.length === 0;
+    return { filas: resultados, valido, repetidos, mensajes };
   }
 
   const api = { parsearNumeros, decenaDe, validarFila, validarBingo };

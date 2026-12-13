@@ -66,6 +66,25 @@ test('validarBingo', () => {
   assert.strictEqual(validarBingo([F1, F2], todas()).valido, false);
 });
 
+test('validarBingo rechaza números repetidos entre filas', () => {
+  const rep = validarBingo([F1, F1, F3], new Set([...F1, ...F3]));
+  assert.strictEqual(rep.valido, false);
+  assert.ok(rep.mensajes.includes('Número repetido en otra fila: 12'));
+  const comp = [4, 29, 34, 53, 81];
+  const uno = validarBingo([F1, comp, F3], new Set([...F1, ...comp, ...F3]));
+  assert.strictEqual(uno.valido, false);
+  assert.deepStrictEqual(uno.repetidos, [81]);
+  assert.deepStrictEqual(validarBingo([F1, F2, F3], todas()).repetidos, []);
+});
+
+test('SACAR_BOLA acepta una bola con hora anterior a la última (reloj atrasado)', () => {
+  let s = aplicar(crearSesion({ modo: 'real', ahora: 1 }), { tipo: 'NUEVA_PARTIDA', t: 1 }).sesion;
+  s = aplicar(s, { tipo: 'SACAR_BOLA', t: 100000, rng: () => 0 }).sesion;
+  const r = aplicar(s, { tipo: 'SACAR_BOLA', t: 50000, rng: () => 0 });
+  assert.strictEqual(r.error, null);
+  assert.strictEqual(r.sesion.partidas[0].bolas.length, 2);
+});
+
 test('REGISTRAR_COMPROBACION guarda el intento y el registro', () => {
   let s = aplicar(crearSesion({ modo: 'real', ahora: 1 }), { tipo: 'NUEVA_PARTIDA', t: 1 }).sesion;
   const sin = aplicar(s, { tipo: 'REGISTRAR_COMPROBACION', t: 2, carton: '1127AG', filas: [F1], resultado: true });

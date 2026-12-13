@@ -46,8 +46,14 @@ test('versión de caché con nombre y el manifiesto apunta a archivos de la list
   assert.ok(ARCHIVOS.includes(m.start_url.replace('./', '')));
 });
 
+test('movil.html no carga registro-sw.js (no precachear 8 MB en cada móvil)', () => {
+  const html = fs.readFileSync(path.join(RAIZ, 'movil.html'), 'utf8');
+  assert.ok(!html.includes('registro-sw'));
+  assert.ok(!html.includes('manifest'));
+});
+
 test('las páginas cargan registro-sw.js', () => {
-  for (const p of ['index.html', 'publico.html', 'movil.html', 'qr.html']) {
+  for (const p of ['index.html', 'publico.html', 'qr.html']) {
     const html = fs.readFileSync(path.join(RAIZ, p), 'utf8');
     assert.ok(html.includes('js/registro-sw.js'), p + ' no registra el service worker');
   }

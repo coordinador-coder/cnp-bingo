@@ -35,7 +35,7 @@
 
   const NECESARIO = ['crearSesion', 'aplicar', 'partidaActual', 'bolasSalidas', 'sugerencias',
     'siguienteCodigoVale', 'parsearNumeros', 'validarFila', 'validarBingo', 'aCSV', 'informeTexto',
-    'nombreRespaldo', 'crearAlmacen', 'abrirPublico', 'enviarEstado', 'alRecibir'];
+    'nombreRespaldo', 'crearAlmacen', 'esCambioAjeno', 'abrirPublico', 'enviarEstado', 'alRecibir'];
   const falta = !B ? ['window.Bingo'] : NECESARIO.filter((k) => typeof B[k] !== 'function');
   if (falta.length || !B.manejadores || !B.manejadores.ENTREGAR_PREMIO) {
     errorFatal('Error al cargar la aplicación (falta: ' + (falta.join(', ') || 'premios.js')
@@ -94,8 +94,10 @@
   const hayDialogo = () => !!document.querySelector('dialog[open]');
 
   // ---------- Guardar, enviar y pintar ----------
+  // Otra ventana de control ha cambiado la sesión guardada: esta queda bloqueada hasta recargar.
+  let bloqueada = false;
   function guardar() {
-    if (!sesion) return;
+    if (!sesion || bloqueada) return;
     const r = almacen ? almacen.guardar(sesion) : { ok: false };
     guardado = { ok: r.ok, t: Date.now() };
   }
@@ -108,6 +110,7 @@
   // Aplica una acción del núcleo. Tras cada cambio: guardar → enviar al proyector → pintar.
   function despachar(accion, opciones) {
     if (!sesion) return null;
+    if (bloqueada) { avisar('Hay otra ventana de control abierta: pulsa «Usar esta ventana»', 'error'); return null; }
     if (!Number.isFinite(accion.t)) accion.t = Date.now();
     const r = B.aplicar(sesion, accion);
     if (r.error) {
@@ -294,6 +297,7 @@
     const p = enCurso();
     if (!p || !p.bolas.length) return 0;
     const pasado = Date.now() - p.bolas[p.bolas.length - 1].t;
+    if (pasado < 0) return 0; // el reloj ha retrocedido: se puede sacar bola
     return Math.max(0, Math.min(B.INTERVALO_MIN_BOLA, B.INTERVALO_MIN_BOLA - pasado));
   }
 
@@ -423,6 +427,7 @@
       boton: 'Archivar y empezar de cero',
     }).then((ok) => {
       if (!ok) return;
+      if (bloqueada) { avisar('Hay otra ventana de control abierta: no se ha borrado nada', 'error'); return; }
       const descargado = descargarRespaldo();
       if (!descargado && !almacen) {
         avisar('No se ha podido descargar el respaldo y el navegador no guarda: no se ha borrado nada', 'error', 7000);
@@ -462,6 +467,7 @@
     if (!d.open) d.showModal();
   }
   function crear(modo) {
+    if (bloqueada) { avisar('Hay otra ventana de control abierta: no se ha creado nada', 'error'); return; }
     sesion = B.crearSesion({ modo, ahora: Date.now() });
     guardar();
     $('dlg-modo').close();
@@ -768,7 +774,13 @@
         }
         if (problemas.children.length) fb.append(problemas);
       });
-      const valida = nFilas === 1 ? res[0].valida : B.validarBingo(filas.map((f) => f.numeros), salidas).valido;
+      const vb = nFilas === 1 ? null : B.validarBingo(filas.map((f) => f.numeros), salidas);
+      const valida = nFilas === 1 ? res[0].valida : vb.valido;
+      if (vb && vb.mensajes.length && filas.some((f) => f.numeros.length)) {
+        const ul = h('ul', { class: 'problemas' });
+        vb.mensajes.forEach((m) => ul.append(h('li', { text: m })));
+        salidasFila[salidasFila.length - 1].append(ul);
+      }
       const limpio = filas.every((f) => !f.noEntendido.length);
       btnOk.disabled = !(valida && limpio);
       return { filas: filas.map((f) => f.numeros), resultados: res.map((r) => r.porNumero), valida: valida && limpio };
@@ -794,6 +806,7 @@
 
     function registrar(resultado) {
       const e = evaluar();
+      if (resultado && !e.valida) return;
       const carton = leerCarton(inpCarton.value);
       const filas = e.filas;
       const r = despachar({ tipo: 'REGISTRAR_COMPROBACION', t: Date.now(), carton, filas, resultado }, {
@@ -1192,6 +1205,17 @@
   document.addEventListener('keyup', (e) => {
     if ((e.code === 'Space' || e.key === ' ') && !hayDialogo() && !escribiendo(e.target)) e.preventDefault();
   });
+
+  // ---------- Otra ventana de control ----------
+  window.addEventListener('storage', (ev) => {
+    let ls = null;
+    try { ls = window.localStorage; } catch (e) { /* nada */ }
+    if (bloqueada || !B.esCambioAjeno(ev, ls)) return;
+    bloqueada = true;
+    $('aviso-otra-ventana').hidden = false;
+    pintar();
+  });
+  $('btn-usar-ventana').addEventListener('click', () => { location.reload(); });
 
   // ---------- Canal con el proyector ----------
   B.alRecibir((m) => {

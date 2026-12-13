@@ -12,8 +12,24 @@
       try { publico.focus(); } catch (e) { /* nada */ }
       return publico;
     }
-    publico = window.open('publico.html', NOMBRE_VENTANA,
-      'popup,width=1280,height=800,left=40,top=40,menubar=no,toolbar=no,location=no,status=no');
+    const opciones = 'popup,width=1280,height=800,left=40,top=40,menubar=no,toolbar=no,location=no,status=no';
+    // Tras recargar control se pierde la referencia: se intenta recuperar la ventana ya abierta
+    // (mismo nombre) sin recargarla, para no perder la pantalla completa (F11).
+    let w = null;
+    try { w = window.open('', NOMBRE_VENTANA, opciones); } catch (e) { w = null; }
+    if (w) {
+      let cargada = true; // si no se puede mirar (file://, otro origen) se supone cargada
+      try { cargada = w.location.href !== 'about:blank'; } catch (e) { cargada = true; }
+      if (cargada) {
+        publico = w;
+        try { w.focus(); } catch (e) { /* nada */ }
+        return publico;
+      }
+      w.location.href = 'publico.html';
+      publico = w;
+      return publico;
+    }
+    publico = window.open('publico.html', NOMBRE_VENTANA, opciones);
     return publico;
   }
 
