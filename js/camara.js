@@ -31,7 +31,7 @@
   // ¿78? ¿71?): null. Una lectura de 1 cifra fuera de la columna 1–9 tampoco se completa.
   function corregir(texto, c) {
     const t = texto.replace(/^0+(?=\d)/, '');
-    if (t.length !== 2) return null;
+    if (t.length !== 2 || t[1] === '0') return null; // «10» → «01» sería adivinar
     const vuelta = parseInt(t[1] + t[0], 10);
     return enColumna(vuelta, c) ? vuelta : null;
   }

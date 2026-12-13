@@ -172,3 +172,32 @@ test('votar: hacen falta al menos 2 lecturas iguales y sin empate', () => {
   assert.strictEqual(votar(['', '', ''], 3), null);
   assert.strictEqual(votar(['04', '4'], 0), '4');
 });
+
+test('buscarMarco: encuentra la línea exterior de la rejilla (no las de dentro) y si no hay, null', () => {
+  const { buscarMarco } = require('../js/camara.js');
+  const W = 300; const H = 120;
+  const g = new Uint8Array(W * H).fill(235);
+  const vline = (x, y0, y1) => { for (let y = y0; y <= y1; y++) for (let k = 0; k < 2; k++) g[y * W + x + k] = 20; };
+  const hline = (y, x0, x1) => { for (let x = x0; x <= x1; x++) for (let k = 0; k < 2; k++) g[(y + k) * W + x] = 20; };
+  // Rejilla de 30..270 × 15..105 con sus líneas interiores (9 columnas, 3 filas).
+  for (let c = 0; c <= 9; c++) vline(30 + Math.round(c * 240 / 9), 15, 105);
+  for (let f = 0; f <= 3; f++) hline(15 + f * 30, 30, 270);
+  const m = buscarMarco(g, W, H);
+  assert.ok(m, 'marco encontrado');
+  assert.ok(Math.abs(m[0][0] - 30) <= 2 && Math.abs(m[0][1] - 15) <= 2, 'arriba-izq ' + m[0]);
+  assert.ok(Math.abs(m[2][0] - 271) <= 2 && Math.abs(m[2][1] - 106) <= 2, 'abajo-der ' + m[2]);
+  assert.strictEqual(buscarMarco(new Uint8Array(W * H).fill(235), W, H), null);
+});
+
+test('corregir no convierte «10»/«20» en un solo dígito', () => {
+  const { ajustarRejilla } = require('../js/camara.js');
+  const filas = [[10, 25, 49, 71, 81], [4, 29, 34, 53, 79], [18, 37, 57, 68, 90]];
+  const ds = [];
+  filas.forEach((f, r) => f.forEach((n) => {
+    const c = n === 90 ? 8 : Math.floor(n / 10);
+    ds.push({ texto: String(n), x: c * 100 + 50, y: r * 100 + 50 });
+  }));
+  // «10» leído en la columna 0 (1–9): no se le da la vuelta a «01»
+  ds[0] = { texto: '10', x: 50, y: 50 };
+  assert.strictEqual(ajustarRejilla(ds, 900, 300), null);
+});
